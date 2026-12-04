@@ -1,5 +1,3 @@
-
-
 <p align="center"><img src="https://raw.githubusercontent.com/HimanM/HimanM/main/ctt-600px-github.png" /></p>
 
 ### Socials
@@ -67,6 +65,9 @@
   </a>
   <a href="https://www.credly.com/badges/abd5bb8f-9c28-41f0-86f0-d00c9b3d5a43" target="_blank" rel="noreferrer" style="margin-right: 10px;">
     <img src="assets/badges/abd5bb8f-9c28-41f0-86f0-d00c9b3d5a43.png" alt="AI Skills Fest 2026" height="80" />
+  </a>
+  <a href="https://www.credly.com/badges/beb47c20-4eb8-4e4d-8a5e-26796a00d36d" target="_blank" rel="noreferrer" style="margin-right: 10px;">
+    <img src="assets/badges/beb47c20-4eb8-4e4d-8a5e-26796a00d36d.png" alt="Red Hat Certified System Administrator (RHCSA)" height="80" />
   </a>
   <a href="https://www.credly.com/badges/68041bb9-5c02-478d-9f2d-f7c59a1cf6ea" target="_blank" rel="noreferrer" style="margin-right: 10px;">
     <img src="assets/badges/68041bb9-5c02-478d-9f2d-f7c59a1cf6ea.png" alt="LFS101: Introduction to Linux" height="80" />
