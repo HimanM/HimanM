@@ -99,11 +99,11 @@
 - [HimanM/DropForge](https://github.com/HimanM/DropForge) - An app that allows you to AFK mine timed Twitch drops, with automatic drop claiming and channel switching.
 ### 🔨 My recent Pull Requests
 
+- [Release DropForge 20.8 with mobile login and terminal improvements](https://github.com/HimanM/DropForge/pull/24) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
 - [20.6 beta: browser-free web login, badge alerts and optional expiry skipping](https://github.com/HimanM/DropForge/pull/23) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
 - [Restore Twitch progress and modernize session login](https://github.com/HimanM/DropForge/pull/22) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
 - [Fix web campaign discovery on headless servers](https://github.com/HimanM/DropForge/pull/21) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
 - [Fix Twitch device login startup crash](https://github.com/HimanM/DropForge/pull/20) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
-- [Add priority-first idle free badge farming](https://github.com/HimanM/DropForge/pull/19) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
 ### ⭐ Recent Stars
 
 - [servo/servo](https://github.com/servo/servo) - Servo aims to empower developers with a lightweight, high-performance alternative for embedding web technologies in applications.
