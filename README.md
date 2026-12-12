@@ -99,15 +99,15 @@
 - [HimanM/DropForge](https://github.com/HimanM/DropForge) - An app that allows you to AFK mine timed Twitch drops, with automatic drop claiming and channel switching.
 ### 🔨 My recent Pull Requests
 
+- [DropForge 20.8.1: badge failover and prediction controls](https://github.com/HimanM/DropForge/pull/25) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
 - [Release DropForge 20.8 with mobile login and terminal improvements](https://github.com/HimanM/DropForge/pull/24) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
 - [20.6 beta: browser-free web login, badge alerts and optional expiry skipping](https://github.com/HimanM/DropForge/pull/23) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
 - [Restore Twitch progress and modernize session login](https://github.com/HimanM/DropForge/pull/22) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
 - [Fix web campaign discovery on headless servers](https://github.com/HimanM/DropForge/pull/21) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
-- [Fix Twitch device login startup crash](https://github.com/HimanM/DropForge/pull/20) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
 ### ⭐ Recent Stars
 
+- [xooooooooox/cka-exercises](https://github.com/xooooooooox/cka-exercises) - Interactive CKA exam prep — browse, quiz, and docs across 271 exercises spanning the v1.35 curriculum, with LLM auto-grading, PWA install, and cross-device Gist sync.
+- [CameronMetcalfe22/CKA-PREP](https://github.com/CameronMetcalfe22/CKA-PREP) - CKA Questions, lab setups for killacoda and solutions
+- [techiescamp/cka-certification-guide](https://github.com/techiescamp/cka-certification-guide) - This comprehensive CKA learning path repo equips aspiring Kubernetes administrators with all the knowledge and resources to ace the CKA exam on the first try.  Includes in-depth explanations, hands-on labs, and valuable study materials.  Pass the CKA and unlock your Kubernetes potential today!
 - [servo/servo](https://github.com/servo/servo) - Servo aims to empower developers with a lightweight, high-performance alternative for embedding web technologies in applications.
 - [mankidev/antialgorithm](https://github.com/mankidev/antialgorithm) - Agent skill that steers the model away from its first, most average pick in creative work: names, ideas, logo, posters, UI.
-- [AIScientists-Dev/academic-humanizer](https://github.com/AIScientists-Dev/academic-humanizer) - Strip AI-writing tells from papers and grant proposals (NSF/NIH), while keeping scholarly voice and tying claims to evidence. A skill for Claude Code, Codex, and MorphMind.
-- [harunaadoga/rhcsa-ex200-exam-labs](https://github.com/harunaadoga/rhcsa-ex200-exam-labs) - Free RHCSA EX200 hands-on labs for RHEL, Rocky Linux and AlmaLinux 9/10: practice tasks, solutions and a full mock exam, organised by the official exam objectives, with a video walkthrough for every lab.
-- [irbis-sh/zen-desktop](https://github.com/irbis-sh/zen-desktop) - System-wide ad-blocker and privacy guard for Windows, macOS and Linux.
