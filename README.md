@@ -99,11 +99,11 @@
 - [HimanM/DropForge](https://github.com/HimanM/DropForge) - An app that allows you to AFK mine timed Twitch drops, with automatic drop claiming and channel switching.
 ### 🔨 My recent Pull Requests
 
+- [Respect priority list for external Open Rewards](https://github.com/HimanM/DropForge/pull/27) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
+- [Support Open Reward campaigns and organize packaging files](https://github.com/HimanM/DropForge/pull/26) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
 - [DropForge 20.8.1: badge failover and prediction controls](https://github.com/HimanM/DropForge/pull/25) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
 - [Release DropForge 20.8 with mobile login and terminal improvements](https://github.com/HimanM/DropForge/pull/24) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
 - [20.6 beta: browser-free web login, badge alerts and optional expiry skipping](https://github.com/HimanM/DropForge/pull/23) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
-- [Restore Twitch progress and modernize session login](https://github.com/HimanM/DropForge/pull/22) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
-- [Fix web campaign discovery on headless servers](https://github.com/HimanM/DropForge/pull/21) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
 ### ⭐ Recent Stars
 
 - [xooooooooox/cka-exercises](https://github.com/xooooooooox/cka-exercises) - Interactive CKA exam prep — browse, quiz, and docs across 271 exercises spanning the v1.35 curriculum, with LLM auto-grading, PWA install, and cross-device Gist sync.
