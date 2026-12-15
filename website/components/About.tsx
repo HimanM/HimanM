@@ -55,7 +55,6 @@ export function About() {
   const [showAllCerts, setShowAllCerts] = useState(false);
   const certifications: Certification[] = certificationsData;
   const PREVIEW_COUNT = 4;
-  const visibleCertifications = showAllCerts ? certifications : certifications.slice(0, PREVIEW_COUNT);
 
   const education = profileData.education;
   const skills = profileData.skills;
@@ -146,14 +145,14 @@ export function About() {
                 {certifications.length} Credentials
               </span>
             </div>
-            <ul className="flex flex-col">
+            <ul id="certification-list" className="flex flex-col">
               <AnimatePresence initial={false}>
-                {visibleCertifications.map((a) => (
+                {certifications.map((a, index) => (
                   <motion.li 
                     key={a.title} 
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
+                    initial={false}
+                    animate={showAllCerts || index < PREVIEW_COUNT ? { opacity: 1, height: 'auto' } : { opacity: 0, height: 0 }}
+                    inert={!showAllCerts && index >= PREVIEW_COUNT}
                     transition={{ duration: 0.3, ease: "easeInOut" }}
                     className="overflow-hidden"
                   >
@@ -195,6 +194,8 @@ export function About() {
               <button
                 type="button"
                 onClick={() => setShowAllCerts(!showAllCerts)}
+                aria-expanded={showAllCerts}
+                aria-controls="certification-list"
                 className="inline-flex items-center gap-2 self-start text-[11px] tracking-[0.09em] uppercase text-muted hover:text-fg transition-all duration-300 group mt-4 py-1 cursor-none"
                 data-cursor
               >

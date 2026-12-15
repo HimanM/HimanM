@@ -3,37 +3,72 @@
     "title": "AWS Certified Solutions Architect – Associate",
     "issuer": "AWS",
     "year": "2026",
-    "link": "https://www.credly.com/badges/10853947-1f04-4076-9f7c-253b997fa01b"
+    "link": "https://www.credly.com/badges/10853947-1f04-4076-9f7c-253b997fa01b",
+    "credentialName": "AWS Certified Solutions Architect – Associate",
+    "issuerName": "Amazon Web Services Training and Certification",
+    "issuedOn": "2026-10-31",
+    "verifiedOn": "2026-12-15",
+    "category": "Professional certification",
+    "expiresOn": "2029-10-31"
   },
   {
     "title": "Red Hat Certified System Administrator (RHCSA)",
     "issuer": "Red Hat",
     "year": "2026",
-    "link": "https://rhtapps.redhat.com/verify?certId=260-158-969"
+    "link": "https://rhtapps.redhat.com/verify?certId=260-158-969",
+    "credentialName": "Red Hat Certified System Administrator",
+    "credentialId": "260-158-969",
+    "issuedOn": "2026-12-04",
+    "expiresOn": "2029-12-04",
+    "verifiedOn": "2026-12-15",
+    "category": "Professional certification"
   },
   {
     "title": "Microsoft Certified: Azure Administrator Associate",
     "issuer": "Microsoft",
     "year": "2026",
-    "link": "https://learn.microsoft.com/api/credentials/share/en-us/HimanManduja-3121/C6C6FA5DE9DDDF86?sharingId=927B438A032C0E8E"
+    "link": "https://learn.microsoft.com/api/credentials/share/en-us/HimanManduja-3121/C6C6FA5DE9DDDF86?sharingId=927B438A032C0E8E",
+    "credentialId": "C6C6FA5DE9DDDF86",
+    "issuedOn": "2026-09-30",
+    "expiresOn": "2027-10-01",
+    "verifiedOn": "2026-12-15",
+    "category": "Professional certification"
   },
   {
     "title": "Google Cloud Certified: Associate Cloud Engineer",
     "issuer": "Google Cloud",
     "year": "2026",
-    "link": "https://www.credly.com/badges/fd292228-01b9-476a-8edf-5a8eaae8a924"
+    "link": "https://www.credly.com/badges/fd292228-01b9-476a-8edf-5a8eaae8a924",
+    "credentialName": "Associate Cloud Engineer Certification",
+    "issuerName": "Google Cloud",
+    "issuedOn": "2026-08-25",
+    "verifiedOn": "2026-12-15",
+    "category": "Professional certification",
+    "expiresOn": "2029-08-25"
   },
   {
     "title": "HashiCorp Certified: Terraform Associate (004)",
     "issuer": "HashiCorp",
     "year": "2026",
-    "link": "https://www.credly.com/badges/3ec3bde2-7e4c-4820-bbee-8acd1010b740"
+    "link": "https://www.credly.com/badges/3ec3bde2-7e4c-4820-bbee-8acd1010b740",
+    "credentialName": "HashiCorp Certified: Terraform Associate (004)",
+    "issuerName": "IBM Professional Certification",
+    "issuedOn": "2026-05-01",
+    "verifiedOn": "2026-12-15",
+    "category": "Professional certification",
+    "expiresOn": "2028-05-01"
   },
   {
     "title": "AWS Cloud Practitioner",
     "issuer": "AWS",
     "year": "2026",
-    "link": "https://www.credly.com/badges/be613ca9-6433-4d27-b842-0a652a2c068b"
+    "link": "https://www.credly.com/badges/444930d9-3945-4d99-850c-5d73952633f9",
+    "credentialName": "AWS Certified Cloud Practitioner",
+    "issuerName": "Amazon Web Services Training and Certification",
+    "issuedOn": "2026-04-10",
+    "verifiedOn": "2026-12-15",
+    "category": "Professional certification",
+    "expiresOn": "2029-10-31"
   },
   {
     "title": "GitHub Foundations",
@@ -49,6 +84,11 @@
     "title": "Introduction to Jenkins (LFS167)",
     "issuer": "The Linux Foundation",
     "year": "2025",
-    "link": "https://www.credly.com/badges/39d9dec4-822c-414a-b6da-1b0d90ddf1bc"
+    "link": "https://www.credly.com/badges/39d9dec4-822c-414a-b6da-1b0d90ddf1bc",
+    "credentialName": "LFS167: Introduction to Jenkins",
+    "issuerName": "The Linux Foundation",
+    "issuedOn": "2025-12-18",
+    "verifiedOn": "2026-12-15",
+    "category": "Course completion"
   }
 ]

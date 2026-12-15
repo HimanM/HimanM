@@ -10,3 +10,4 @@ coverage/
 /templates
 /MANUAL_SEO_INSTRUCTIONS.md
 *.tsbuildinfo
+/website/instructions/

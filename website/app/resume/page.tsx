@@ -3,12 +3,14 @@ import { Navbar } from '@/components/Navbar';
 import { ResumeViewer } from '@/components/ResumeViewer';
 import profileData from '@/data/profile.json';
 
+const description = `View and download ${profileData.name}'s resume: DevOps and Cloud Engineer candidate in Sri Lanka, with AWS Solutions Architect Associate and RHCSA certifications.`;
+
 export const metadata: Metadata = {
   title: 'Resume',
-  description: `View and download the resume of ${profileData.name}, ${profileData.title} based in ${profileData.location}. ${profileData.heroDescription}`,
+  description,
   openGraph: {
     title: `${profileData.name} - Resume & Curriculum Vitae`,
-    description: profileData.heroDescription,
+    description,
     url: 'https://www.himanm.com/resume',
     siteName: profileData.name,
     type: 'profile',
@@ -20,7 +22,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: `Resume · ${profileData.name}`,
-    description: profileData.heroDescription,
+    description,
     images: ['/og-image.png'],
   },
   alternates: {

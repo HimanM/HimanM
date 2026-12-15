@@ -6,6 +6,8 @@ import { Cursor } from '@/components/Cursor';
 
 import profileData from '@/data/profile.json';
 
+const searchDescription = 'Himan Manduja, a DevOps and Cloud Engineer candidate in Sri Lanka, holds AWS Solutions Architect Associate and RHCSA certifications. Explore projects and resume.';
+
 const inter = Inter({
   subsets: ['latin'],
   variable: '--font-inter',
@@ -19,28 +21,10 @@ const syne = Syne({
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.himanm.com'),
   title: {
-    default: `${profileData.name} · ${profileData.title}`,
+    default: `${profileData.name} · ${profileData.title}, Sri Lanka`,
     template: `%s · ${profileData.name}`,
   },
-  description: profileData.heroDescription,
-  keywords: [
-    profileData.name,
-    'HimanM',
-    profileData.title,
-    'DevOps Portfolio',
-    'Cloud Infrastructure',
-    'Kubernetes',
-    'Terraform',
-    'Docker',
-    'CI/CD',
-    'AWS Cloud Practitioner',
-    'Microsoft Certified Azure Administrator Associate',
-    'Google Cloud Certified Associate Cloud Engineer',
-    'Platform Engineering',
-    'Site Reliability',
-    profileData.location,
-    'Cardiff Metropolitan University'
-  ],
+  description: searchDescription,
   authors: [{ name: profileData.name, url: 'https://www.himanm.com' }],
   creator: profileData.name,
   publisher: profileData.name,
@@ -49,7 +33,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: `${profileData.name} · ${profileData.title}`,
-    description: profileData.heroDescription,
+    description: searchDescription,
     url: 'https://www.himanm.com',
     siteName: `${profileData.name} Portfolio`,
     locale: 'en_US',
@@ -66,7 +50,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: `${profileData.name} · ${profileData.title}`,
-    description: profileData.heroDescription,
+    description: searchDescription,
     images: ['/og-image.png'],
   },
   robots: {

@@ -7,6 +7,7 @@ import { About } from '@/components/About';
 import { BadgesMarquee } from '@/components/BadgesMarquee';
 import { Contact } from '@/components/Contact';
 import profileData from '@/data/profile.json';
+import certifications from '@/data/certifications.json';
 
 export default function Home() {
   const jsonLd = {
@@ -18,7 +19,21 @@ export default function Home() {
     description: profileData.heroDescription,
     inLanguage: 'en',
     isPartOf: { '@id': 'https://www.himanm.com/#website' },
-    mainEntity: { '@id': 'https://www.himanm.com/#person' },
+    mainEntity: {
+      '@type': 'Person',
+      '@id': 'https://www.himanm.com/#person',
+      hasCredential: certifications.map(credential => ({
+        '@type': 'EducationalOccupationalCredential',
+        name: 'credentialName' in credential ? credential.credentialName : credential.title,
+        alternateName: credential.title,
+        url: 'link' in credential ? credential.link : undefined,
+        credentialCategory: 'category' in credential ? credential.category : undefined,
+        recognizedBy: { '@type': 'Organization', name: 'issuerName' in credential ? credential.issuerName : credential.issuer },
+        identifier: 'credentialId' in credential ? credential.credentialId : undefined,
+        dateCreated: 'issuedOn' in credential ? credential.issuedOn : undefined,
+        expires: 'expiresOn' in credential ? credential.expiresOn : undefined,
+      })),
+    },
   };
   return (
     <>
