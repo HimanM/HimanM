@@ -85,18 +85,18 @@
 
 ### 👷 Check out what I'm currently working on
 
+- [HimanM/cka-killercoda](https://github.com/HimanM/cka-killercoda) - 
 - [HimanM/DropForge](https://github.com/HimanM/DropForge) - An app that allows you to AFK mine timed Twitch drops, with automatic drop claiming and channel switching.
 - [HimanM/StudyDock](https://github.com/HimanM/StudyDock) - StudyDock: private Udemy question notes, focused review, and browser or desktop study exports.
 - [HimanM/IPFamilySwitcher](https://github.com/HimanM/IPFamilySwitcher) - Per-application IPv4 and IPv6 control for Windows. Persistent executable-scoped firewall rules, built with .NET 10 and WPF.
 - [HimanM/Fuck-Udemy-Exam-UI](https://github.com/HimanM/Fuck-Udemy-Exam-UI) - A Tampermonkey userscript that fixes Udemy&#39;s absolutely fucking annoying practice exam interface.
-- [HimanM/MCP-Agent](https://github.com/HimanM/MCP-Agent) - Multilingual MCP-powered shopping assistant for Kapruka with chat, cart, checkout, order tracking, and voice support.
 ### 🌱 My latest projects
 
+- [HimanM/cka-killercoda](https://github.com/HimanM/cka-killercoda) - 
 - [HimanM/StudyDock](https://github.com/HimanM/StudyDock) - StudyDock: private Udemy question notes, focused review, and browser or desktop study exports.
 - [HimanM/IPFamilySwitcher](https://github.com/HimanM/IPFamilySwitcher) - Per-application IPv4 and IPv6 control for Windows. Persistent executable-scoped firewall rules, built with .NET 10 and WPF.
 - [HimanM/MCP-Agent](https://github.com/HimanM/MCP-Agent) - Multilingual MCP-powered shopping assistant for Kapruka with chat, cart, checkout, order tracking, and voice support.
 - [HimanM/BrokenOps](https://github.com/HimanM/BrokenOps) - An interactive, open-source DevOps and Sysadmin training platform that spins up intentionally broken VMs for hands-on troubleshooting practice. Features in-browser terminal, automated verification, and gamified progress tracking.
-- [HimanM/DropForge](https://github.com/HimanM/DropForge) - An app that allows you to AFK mine timed Twitch drops, with automatic drop claiming and channel switching.
 ### 🔨 My recent Pull Requests
 
 - [Require Twitch confirmation for free badge completion](https://github.com/HimanM/DropForge/pull/29) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
