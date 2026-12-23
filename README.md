@@ -99,11 +99,11 @@
 - [HimanM/BrokenOps](https://github.com/HimanM/BrokenOps) - An interactive, open-source DevOps and Sysadmin training platform that spins up intentionally broken VMs for hands-on troubleshooting practice. Features in-browser terminal, automated verification, and gamified progress tracking.
 ### 🔨 My recent Pull Requests
 
+- [Remove stale k3s playground entry from structure.json](https://github.com/killercoda/scenarios-kubernetes/pull/11) on [killercoda/scenarios-kubernetes](https://github.com/killercoda/scenarios-kubernetes)
 - [Require Twitch confirmation for free badge completion](https://github.com/HimanM/DropForge/pull/29) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
 - [Keep predictions page available when miner stops](https://github.com/HimanM/DropForge/pull/28) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
 - [Respect priority list for external Open Rewards](https://github.com/HimanM/DropForge/pull/27) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
 - [Support Open Reward campaigns and organize packaging files](https://github.com/HimanM/DropForge/pull/26) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
-- [DropForge 20.8.1: badge failover and prediction controls](https://github.com/HimanM/DropForge/pull/25) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
 ### ⭐ Recent Stars
 
 - [xooooooooox/cka-exercises](https://github.com/xooooooooox/cka-exercises) - Interactive CKA exam prep — browse, quiz, and docs across 271 exercises spanning the v1.35 curriculum, with LLM auto-grading, PWA install, and cross-device Gist sync.
