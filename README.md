@@ -106,8 +106,8 @@
 - [Support Open Reward campaigns and organize packaging files](https://github.com/HimanM/DropForge/pull/26) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
 ### ⭐ Recent Stars
 
+- [devopswithkosa/kubeacademy](https://github.com/devopswithkosa/kubeacademy) - KubeAcademy — real-cluster Kubernetes practice: timed CKA-style mock exams, troubleshooting tickets and guided best-practice labs. Pure bash, runs on Killercoda.
 - [xooooooooox/cka-exercises](https://github.com/xooooooooox/cka-exercises) - Interactive CKA exam prep — browse, quiz, and docs across 271 exercises spanning the v1.35 curriculum, with LLM auto-grading, PWA install, and cross-device Gist sync.
 - [CameronMetcalfe22/CKA-PREP](https://github.com/CameronMetcalfe22/CKA-PREP) - CKA Questions, lab setups for killacoda and solutions
 - [techiescamp/cka-certification-guide](https://github.com/techiescamp/cka-certification-guide) - This comprehensive CKA learning path repo equips aspiring Kubernetes administrators with all the knowledge and resources to ace the CKA exam on the first try.  Includes in-depth explanations, hands-on labs, and valuable study materials.  Pass the CKA and unlock your Kubernetes potential today!
 - [servo/servo](https://github.com/servo/servo) - Servo aims to empower developers with a lightweight, high-performance alternative for embedding web technologies in applications.
-- [mankidev/antialgorithm](https://github.com/mankidev/antialgorithm) - Agent skill that steers the model away from its first, most average pick in creative work: names, ideas, logo, posters, UI.
