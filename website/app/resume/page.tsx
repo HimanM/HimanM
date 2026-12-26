@@ -1,7 +1,16 @@
 import type { Metadata } from 'next';
+import { Merriweather } from 'next/font/google';
 import { Navbar } from '@/components/Navbar';
 import { ResumeViewer } from '@/components/ResumeViewer';
 import profileData from '@/data/profile.json';
+
+const merriweather = Merriweather({
+  subsets: ['latin'],
+  weight: ['300', '400', '700'],
+  style: ['normal', 'italic'],
+  variable: '--font-merriweather',
+  display: 'swap',
+});
 
 const description = `View and download ${profileData.name}'s resume: DevOps and Cloud Engineer candidate in Sri Lanka, with AWS Solutions Architect Associate and RHCSA certifications.`;
 
@@ -34,7 +43,7 @@ export default function ResumePage() {
   return (
     <>
       <Navbar />
-      <main className="bg-bg min-h-screen">
+      <main className={`${merriweather.variable} bg-bg min-h-screen print:bg-white print:min-h-0`}>
         <ResumeViewer />
       </main>
     </>

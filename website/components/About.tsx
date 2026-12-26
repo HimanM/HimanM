@@ -196,7 +196,7 @@ export function About() {
                 onClick={() => setShowAllCerts(!showAllCerts)}
                 aria-expanded={showAllCerts}
                 aria-controls="certification-list"
-                className="inline-flex items-center gap-2 self-start text-[11px] tracking-[0.09em] uppercase text-muted hover:text-fg transition-all duration-300 group mt-4 py-1 cursor-none"
+                className="inline-flex items-center gap-2 self-start text-[11px] tracking-[0.09em] uppercase text-muted hover:text-fg transition-all duration-300 group mt-4 py-1 cursor-pointer"
                 data-cursor
               >
                 <span>

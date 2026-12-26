@@ -81,7 +81,7 @@ export function Contact() {
             <p className="text-[13px] text-muted leading-[1.7]">{profileData.email}</p>
             <button 
               onClick={handleCopy}
-              className={`inline-flex items-center justify-center bg-transparent border-none p-0.5 text-muted transition-all duration-200 cursor-none hover:text-fg opacity-0 group-hover:opacity-100 ${copied ? '!text-[#00C96B] !opacity-100' : ''}`}
+              className={`inline-flex items-center justify-center bg-transparent border-none p-0.5 text-muted transition-all duration-200 cursor-pointer hover:text-fg opacity-0 group-hover:opacity-100 ${copied ? '!text-[#00C96B] !opacity-100' : ''}`}
               aria-label="Copy email address"
             >
               {copied ? (
