@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { useState } from 'react';
 import Image from 'next/image';
 import profileData from '@/data/profile.json';
+import { withBasePath } from '@/lib/basePath';
 
 export function Contact() {
   const [copied, setCopied] = useState(false);
@@ -63,7 +64,7 @@ export function Contact() {
       >
         <div className="flex items-center gap-3">
           <Image
-            src="/images/himan-manduja-profile.png"
+            src={withBasePath('/images/himan-manduja-profile.png')}
             alt={`${profileData.name} in graduation attire`}
             width={56}
             height={56}

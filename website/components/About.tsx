@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import Link from 'next/link';
+import { useResumeModal } from '@/components/ResumeModalProvider';
 import certificationsData from '@/data/certifications.json';
 
 import profileData from '@/data/profile.json';
@@ -53,11 +54,20 @@ function renderBoldText(text: string) {
 
 export function About() {
   const [showAllCerts, setShowAllCerts] = useState(false);
+  const { openResume } = useResumeModal();
   const certifications: Certification[] = certificationsData;
   const PREVIEW_COUNT = 4;
 
   const education = profileData.education;
   const skills = profileData.skills;
+
+  const handleViewResume = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    openResume();
+  };
 
   return (
     <section id="about" className="py-[80px] md:py-[120px] px-6 md:px-11">
@@ -86,7 +96,9 @@ export function About() {
           ))}
           
           <motion.a 
-            href="/resume" 
+            href="/resume"
+            onClick={handleViewResume}
+            aria-haspopup="dialog"
             className="cta-border inline-flex items-center gap-[7px] self-start bg-transparent border border-border rounded-full py-[7px] px-[15px] text-muted font-inter text-[11px] tracking-[0.08em] uppercase whitespace-nowrap transition-all duration-300 hover:bg-fg hover:text-bg hover:border-fg group mt-5"
             data-cursor
             initial={{ opacity: 0, y: 16 }}

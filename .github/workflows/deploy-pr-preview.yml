@@ -1,0 +1,151 @@
+name: Deploy PR Preview
+
+on:
+  workflow_run:
+    workflows: ["PR Preview Build"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+  pull-requests: write
+  actions: read
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy-preview:
+    if: github.event.workflow_run.conclusion == 'success'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    steps:
+      - name: Download PR preview bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: pr-preview-site
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: /tmp/pr-preview-bundle
+
+      - name: Parse and validate PR metadata
+        id: meta
+        run: |
+          PR_NUMBER=$(jq -r '.pr' /tmp/pr-preview-bundle/pr-meta.json)
+          ACTION=$(jq -r '.action' /tmp/pr-preview-bundle/pr-meta.json)
+          PR_SHA=$(jq -r '.sha' /tmp/pr-preview-bundle/pr-meta.json)
+          if ! [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "Invalid PR number: $PR_NUMBER" >&2
+            exit 1
+          fi
+          if [[ "$ACTION" != "deploy" && "$ACTION" != "closed" ]]; then
+            echo "Invalid action: $ACTION" >&2
+            exit 1
+          fi
+          echo "pr=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "action=$ACTION" >> "$GITHUB_OUTPUT"
+          echo "sha=$PR_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout main for production build
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main-repo
+
+      - name: Update gh-pages-previews branch
+        run: |
+          mkdir -p /tmp/previews-worktree
+          git init /tmp/previews-worktree
+          cd /tmp/previews-worktree
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+
+          if git ls-remote --exit-code --heads origin gh-pages-previews >/dev/null 2>&1; then
+            git fetch --depth=1 origin gh-pages-previews
+            git checkout -B gh-pages-previews FETCH_HEAD
+          else
+            git checkout --orphan gh-pages-previews
+          fi
+
+          mkdir -p pr-preview
+          rm -rf "pr-preview/pr-${{ steps.meta.outputs.pr }}"
+
+          if [[ "${{ steps.meta.outputs.action }}" == "deploy" ]]; then
+            mkdir -p "pr-preview/pr-${{ steps.meta.outputs.pr }}"
+            cp -R /tmp/pr-preview-bundle/site/. "pr-preview/pr-${{ steps.meta.outputs.pr }}/"
+          fi
+
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(preview): ${{ steps.meta.outputs.action }} PR #${{ steps.meta.outputs.pr }}"
+            git push origin gh-pages-previews
+          fi
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'npm'
+          cache-dependency-path: main-repo/website/package-lock.json
+
+      - name: Install dependencies and build main site
+        working-directory: main-repo/website
+        run: |
+          npm ci
+          npm run build
+          npm run generate-resume-pdf
+
+      - name: Merge active PR previews into Pages artifact
+        run: |
+          if [[ -d /tmp/previews-worktree/pr-preview ]] && [[ -n "$(ls -A /tmp/previews-worktree/pr-preview)" ]]; then
+            mkdir -p main-repo/website/out/pr-preview
+            cp -R /tmp/previews-worktree/pr-preview/. main-repo/website/out/pr-preview/
+          fi
+          touch main-repo/website/out/.nojekyll
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: 'main-repo/website/out'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Comment preview URL on PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ steps.meta.outputs.pr }}
+          ACTION: ${{ steps.meta.outputs.action }}
+          PR_SHA: ${{ steps.meta.outputs.sha }}
+        run: |
+          MARKER="<!-- pr-preview-comment -->"
+          BASE_URL="https://www.himanm.com/pr-preview/pr-${PR_NUMBER}"
+          SHORT_SHA="${PR_SHA:0:7}"
+
+          if [[ "$ACTION" == "deploy" ]]; then
+            BODY=$(printf '%s\n### Website PR Preview Ready (`%s`)\n\n- **Live site:** %s/\n- **Resume page:** %s/resume\n- **Generated Resume PDF:** %s/resume.pdf\n\n_Preview is marked `noindex` and is removed automatically when this PR is merged or closed._\n' \
+              "$MARKER" "$SHORT_SHA" "$BASE_URL" "$BASE_URL" "$BASE_URL")
+          else
+            BODY=$(printf '%s\n### Website PR Preview Cleaned Up\n\nThe preview for PR #%s has been removed.\n' \
+              "$MARKER" "$PR_NUMBER")
+          fi
+
+          EXISTING_ID=$(gh api "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments" \
+            --jq ".[] | select(.body | contains(\"${MARKER}\")) | .id" | head -n 1)
+
+          if [[ -n "$EXISTING_ID" ]]; then
+            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/${EXISTING_ID}" -f body="$BODY" >/dev/null
+          else
+            gh api -X POST "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments" -f body="$BODY" >/dev/null
+          fi

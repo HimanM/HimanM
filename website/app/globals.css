@@ -307,7 +307,8 @@ body.is-hovering .cursor-label-dot {
 
   body::after,
   .custom-cursor,
-  .no-print {
+  .no-print,
+  body.resume-modal-open main {
     display: none !important;
   }
 
