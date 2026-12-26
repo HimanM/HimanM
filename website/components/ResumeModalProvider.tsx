@@ -25,22 +25,22 @@ export function useResumeModal() {
   return useContext(ResumeModalContext);
 }
 
-const MOBILE_SHEET_BREAKPOINT_PX = 640;
-const DISMISS_DISTANCE_PX = 96;
-const DISMISS_VELOCITY_PX_PER_MS = 0.45;
-const DISMISS_FLICK_MIN_PX = 34;
+const MOBILE_SHEET_BREAKPOINT_PX = 768;
+const DISMISS_DISTANCE_PX = 76;
+const DISMISS_VELOCITY_PX_PER_MS = 0.35;
+const DISMISS_FLICK_MIN_PX = 28;
 
 export function ResumeModalProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const [panelEl, setPanelEl] = useState<HTMLDivElement | null>(null);
 
-  const panelRef = useRef<HTMLDivElement | null>(null);
   const headerRef = useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const isDismissingRef = useRef(false);
 
   const sheetY = useMotionValue(0);
-  const backdropOpacity = useTransform(sheetY, [0, 320], [1, 0.3]);
+  const backdropOpacity = useTransform(sheetY, [0, 320], [1, 0.25]);
 
   const openResume = useCallback(() => {
     isDismissingRef.current = false;
@@ -57,15 +57,20 @@ export function ResumeModalProvider({ children }: { children: React.ReactNode })
     setIsOpen(false);
   }, [pathname]);
 
-  // Lock page scroll and close on Escape while the modal is open.
+  // Lock page scroll, disable browser pull-to-refresh while open, and close on Escape.
   useEffect(() => {
     if (!isOpen) return;
 
     isDismissingRef.current = false;
     sheetY.set(0);
 
-    const previousOverflow = document.body.style.overflow;
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousBodyOverscroll = document.body.style.overscrollBehaviorY;
+    const previousHtmlOverscroll = document.documentElement.style.overscrollBehaviorY;
+
     document.body.style.overflow = 'hidden';
+    document.body.style.overscrollBehaviorY = 'none';
+    document.documentElement.style.overscrollBehaviorY = 'none';
     document.body.classList.add('resume-modal-open');
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -76,17 +81,19 @@ export function ResumeModalProvider({ children }: { children: React.ReactNode })
 
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      document.body.style.overflow = previousBodyOverflow;
+      document.body.style.overscrollBehaviorY = previousBodyOverscroll;
+      document.documentElement.style.overscrollBehaviorY = previousHtmlOverscroll;
       document.body.classList.remove('resume-modal-open');
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [isOpen, sheetY]);
 
-  // Native-feeling mobile swipe-down-to-close gesture (works on handle/header bar AND when pulling down at scrollTop === 0)
+  // Native-feeling mobile/touch swipe-down-to-close gesture:
+  // - Works immediately when pulling down from the top grab handle / sticky action bar
+  // - Also works when pulling downward from the resume body while scrolled to the top (scrollTop <= 2)
   useEffect(() => {
-    if (!isOpen) return;
-    const panel = panelRef.current;
-    if (!panel) return;
+    if (!isOpen || !panelEl) return;
 
     let active = false;
     let lockedDrag = false;
@@ -98,20 +105,23 @@ export function ResumeModalProvider({ children }: { children: React.ReactNode })
     let velocityY = 0;
     let activePointerId: number | null = null;
 
-    const isMobileViewport = () => window.innerWidth < MOBILE_SHEET_BREAKPOINT_PX;
+    const isTouchOrMobile = () =>
+      window.innerWidth < MOBILE_SHEET_BREAKPOINT_PX || window.matchMedia('(pointer: coarse)').matches;
 
     const beginGesture = (clientX: number, clientY: number, target: EventTarget | null) => {
-      if (!isMobileViewport() || isDismissingRef.current) return false;
+      if (!isTouchOrMobile() || isDismissingRef.current) return false;
 
       const el = target instanceof Element ? target : null;
-      // Don't hijack taps on buttons/links inside the sticky header
+      // Let taps on interactive controls inside the header work normally
       if (el?.closest('a, button')) return false;
 
-      startedInHeader = Boolean(headerRef.current && el && headerRef.current.contains(el));
-      const scrollEl = scrollContainerRef.current;
-      const atScrollTop = !scrollEl || scrollEl.scrollTop <= 0;
+      const panelRect = panelEl.getBoundingClientRect();
+      const nearTopEdge = clientY - panelRect.top <= 72;
+      startedInHeader = nearTopEdge || Boolean(headerRef.current && el && headerRef.current.contains(el));
 
-      // Only track gestures that start in the grab handle/header or while scrolled to the top of the sheet
+      const scrollEl = scrollContainerRef.current;
+      const atScrollTop = !scrollEl || scrollEl.scrollTop <= 2;
+
       if (!startedInHeader && !atScrollTop) return false;
 
       active = true;
@@ -130,26 +140,40 @@ export function ResumeModalProvider({ children }: { children: React.ReactNode })
       const dx = clientX - startX;
       const dy = clientY - startY;
 
-      if (!lockedDrag) {
-        // Wait for clear directional intent before locking into sheet drag
-        if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
-
-        // Horizontal gesture or upward scroll inside content -> release back to native scroll
-        if (Math.abs(dx) > Math.abs(dy) || (!startedInHeader && dy <= 0)) {
-          active = false;
-          return;
-        }
-
-        // If started in content area, confirm we're still at scrollTop <= 0
-        if (!startedInHeader && scrollContainerRef.current && scrollContainerRef.current.scrollTop > 0) {
-          active = false;
-          return;
-        }
-
-        lockedDrag = true;
+      // Always prevent default on the header zone immediately so Chrome/Safari never hijack for pull-to-refresh
+      if (startedInHeader) {
+        preventDefault?.();
       }
 
-      preventDefault?.();
+      if (!lockedDrag) {
+        // Horizontal swipe -> let browser handle it
+        if (Math.abs(dx) > Math.abs(dy) + 4 && !startedInHeader) {
+          active = false;
+          return;
+        }
+
+        // Upward scroll inside content body -> immediately yield to native smooth scroll
+        if (!startedInHeader && dy < -2) {
+          active = false;
+          return;
+        }
+
+        // If started in content area, confirm we're still at the very top before locking pull-down
+        if (!startedInHeader && scrollContainerRef.current && scrollContainerRef.current.scrollTop > 2) {
+          active = false;
+          return;
+        }
+
+        // Lock downward drag immediately on the first downward movement so event.cancelable stays true on mobile
+        if (dy > 1 || (startedInHeader && Math.abs(dy) >= 2)) {
+          lockedDrag = true;
+          preventDefault?.();
+        } else {
+          return;
+        }
+      } else {
+        preventDefault?.();
+      }
 
       const now = performance.now();
       const dt = Math.max(1, now - lastTime);
@@ -157,7 +181,7 @@ export function ResumeModalProvider({ children }: { children: React.ReactNode })
       lastY = clientY;
       lastTime = now;
 
-      // Slight rubber-band damping if pulled slightly upward from the handle; 1:1 tracking downward
+      // Gentle rubber-band damping if pulled slightly upward from the handle; 1:1 tracking downward
       const nextY = dy >= 0 ? dy : dy * 0.14;
       sheetY.set(nextY);
     };
@@ -172,14 +196,13 @@ export function ResumeModalProvider({ children }: { children: React.ReactNode })
 
       const currentY = sheetY.get();
       const shouldDismiss =
-        !cancelled &&
-        (currentY >= DISMISS_DISTANCE_PX ||
-          (velocityY >= DISMISS_VELOCITY_PX_PER_MS && currentY >= DISMISS_FLICK_MIN_PX));
+        currentY >= DISMISS_DISTANCE_PX ||
+        (!cancelled && velocityY >= DISMISS_VELOCITY_PX_PER_MS && currentY >= DISMISS_FLICK_MIN_PX);
 
       if (shouldDismiss) {
         isDismissingRef.current = true;
         animate(sheetY, window.innerHeight, {
-          duration: 0.22,
+          duration: 0.2,
           ease: [0.22, 1, 0.36, 1],
           onComplete: () => {
             setIsOpen(false);
@@ -213,7 +236,7 @@ export function ResumeModalProvider({ children }: { children: React.ReactNode })
 
     // Pointer fallback on the top handle/header so touch-emulation & mouse dragging on mobile viewport work too
     const onPointerDown = (event: PointerEvent) => {
-      if (event.pointerType === 'touch') return; // Handled by touch listeners above
+      if (event.pointerType === 'touch') return;
       if (event.button !== 0) return;
       if (!headerRef.current || !(event.target instanceof Node) || !headerRef.current.contains(event.target)) return;
       if (beginGesture(event.clientX, event.clientY, event.target)) {
@@ -236,26 +259,26 @@ export function ResumeModalProvider({ children }: { children: React.ReactNode })
       finishGesture(true);
     };
 
-    panel.addEventListener('touchstart', onTouchStart, { passive: true });
-    panel.addEventListener('touchmove', onTouchMove, { passive: false });
-    panel.addEventListener('touchend', onTouchEnd, { passive: true });
-    panel.addEventListener('touchcancel', onTouchCancel, { passive: true });
-    panel.addEventListener('pointerdown', onPointerDown);
+    panelEl.addEventListener('touchstart', onTouchStart, { passive: true });
+    panelEl.addEventListener('touchmove', onTouchMove, { passive: false });
+    panelEl.addEventListener('touchend', onTouchEnd, { passive: true });
+    panelEl.addEventListener('touchcancel', onTouchCancel, { passive: true });
+    panelEl.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerCancel);
 
     return () => {
-      panel.removeEventListener('touchstart', onTouchStart);
-      panel.removeEventListener('touchmove', onTouchMove);
-      panel.removeEventListener('touchend', onTouchEnd);
-      panel.removeEventListener('touchcancel', onTouchCancel);
-      panel.removeEventListener('pointerdown', onPointerDown);
+      panelEl.removeEventListener('touchstart', onTouchStart);
+      panelEl.removeEventListener('touchmove', onTouchMove);
+      panelEl.removeEventListener('touchend', onTouchEnd);
+      panelEl.removeEventListener('touchcancel', onTouchCancel);
+      panelEl.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerCancel);
     };
-  }, [isOpen, sheetY]);
+  }, [isOpen, panelEl, sheetY]);
 
   const handlePrint = () => {
     if (typeof window !== 'undefined') {
@@ -303,94 +326,94 @@ export function ResumeModalProvider({ children }: { children: React.ReactNode })
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             >
               <motion.div
-                ref={panelRef}
+                ref={setPanelEl}
                 key="resume-modal-panel"
                 className="resume-sheet relative w-full max-h-[92svh] sm:max-h-[90vh] rounded-t-2xl sm:rounded-2xl border border-border overflow-hidden flex flex-col will-change-transform"
                 style={{ y: sheetY }}
               >
-              {/* Mobile Swipe-Down Drag Zone (Handle + Action Bar) */}
-              <div ref={headerRef} className="shrink-0 touch-none select-none sm:touch-auto">
-                {/* Mobile Bottom-Sheet Grab Handle */}
+                {/* Mobile Swipe-Down Drag Zone (Handle + Action Bar) */}
+                <div ref={headerRef} className="shrink-0 touch-none select-none sm:touch-auto">
+                  {/* Mobile Bottom-Sheet Grab Handle */}
+                  <div
+                    className="flex justify-center pt-3.5 pb-2 bg-bg/90 sm:hidden cursor-grab active:cursor-grabbing"
+                    aria-hidden="true"
+                  >
+                    <span className="h-1 w-11 rounded-full bg-border-hover" />
+                  </div>
+
+                  {/* Sticky Modal Action Bar */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-8 py-3 border-b border-border bg-bg/90 backdrop-blur-md">
+                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                      <span className="font-syne text-[13px] font-extrabold tracking-tight text-fg truncate">
+                        <span className="sm:hidden">Resume</span>
+                        <span className="hidden sm:inline">Curriculum Vitae</span>
+                      </span>
+                      <span className="text-border select-none" aria-hidden="true">|</span>
+                      <Link
+                        href="/resume"
+                        onClick={closeResume}
+                        className="inline-flex items-center gap-1 text-[10px] tracking-[0.12em] uppercase text-muted hover:text-accent transition-colors whitespace-nowrap"
+                        data-cursor
+                        title="Open standalone resume page"
+                      >
+                        Full page
+                        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M2 10L10 2M10 2H4M10 2V8" />
+                        </svg>
+                      </Link>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handlePrint}
+                        className="hidden sm:inline-flex items-center gap-1.5 bg-transparent border border-border rounded-full py-1.5 px-3.5 text-muted font-inter text-[10px] tracking-[0.09em] uppercase hover:bg-fg hover:text-bg hover:border-fg transition-all duration-300 cursor-pointer"
+                        data-cursor
+                        title="Print classic A4 resume"
+                      >
+                        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M4 6V2h8v4M4 12H3a2 2 0 01-2-2V7a2 2 0 012-2h10a2 2 0 012 2v3a2 2 0 01-2 2h-1M4 9h8v5H4V9z" />
+                        </svg>
+                        Print
+                      </button>
+
+                      <a
+                        href={withBasePath('/resume.pdf')}
+                        download="Himan_Manduja_Resume.pdf"
+                        className="cta-border inline-flex items-center gap-1.5 bg-fg text-bg border border-fg rounded-full py-1.5 px-3 sm:px-3.5 font-inter text-[10px] tracking-[0.09em] uppercase hover:bg-accent hover:border-accent hover:text-white transition-all duration-300"
+                        data-cursor
+                        title="Download classic 1-page PDF resume"
+                      >
+                        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M8 2v9M4 8l4 4 4-4M2 14h12" />
+                        </svg>
+                        <span className="hidden sm:inline">Download</span>
+                        <span>PDF</span>
+                      </a>
+
+                      <button
+                        type="button"
+                        onClick={closeResume}
+                        aria-label="Close resume"
+                        className="inline-flex items-center justify-center w-8 h-8 rounded-full border border-border text-muted hover:text-fg hover:border-border-hover transition-colors cursor-pointer"
+                        data-cursor
+                        title="Close (Esc)"
+                      >
+                        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+                          <path d="M2 2l10 10M12 2L2 12" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Scrollable Native Resume Content */}
                 <div
-                  className="flex justify-center pt-3 pb-1.5 bg-bg/90 sm:hidden cursor-grab active:cursor-grabbing"
-                  aria-hidden="true"
+                  ref={scrollContainerRef}
+                  className="overflow-y-auto overscroll-y-contain flex-1 pb-[env(safe-area-inset-bottom)]"
                 >
-                  <span className="h-1 w-10 rounded-full bg-border-hover" />
+                  <ResumeDocument onNavigate={closeResume} embedded />
                 </div>
-
-                {/* Sticky Modal Action Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-8 py-3 border-b border-border bg-bg/90 backdrop-blur-md">
-                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                    <span className="font-syne text-[13px] font-extrabold tracking-tight text-fg truncate">
-                      <span className="sm:hidden">Resume</span>
-                      <span className="hidden sm:inline">Curriculum Vitae</span>
-                    </span>
-                    <span className="text-border select-none" aria-hidden="true">|</span>
-                    <Link
-                      href="/resume"
-                      onClick={closeResume}
-                      className="inline-flex items-center gap-1 text-[10px] tracking-[0.12em] uppercase text-muted hover:text-accent transition-colors whitespace-nowrap"
-                      data-cursor
-                      title="Open standalone resume page"
-                    >
-                      Full page
-                      <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M2 10L10 2M10 2H4M10 2V8" />
-                      </svg>
-                    </Link>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handlePrint}
-                      className="hidden sm:inline-flex items-center gap-1.5 bg-transparent border border-border rounded-full py-1.5 px-3.5 text-muted font-inter text-[10px] tracking-[0.09em] uppercase hover:bg-fg hover:text-bg hover:border-fg transition-all duration-300 cursor-pointer"
-                      data-cursor
-                      title="Print classic A4 resume"
-                    >
-                      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M4 6V2h8v4M4 12H3a2 2 0 01-2-2V7a2 2 0 012-2h10a2 2 0 012 2v3a2 2 0 01-2 2h-1M4 9h8v5H4V9z" />
-                      </svg>
-                      Print
-                    </button>
-
-                    <a
-                      href={withBasePath('/resume.pdf')}
-                      download="Himan_Manduja_Resume.pdf"
-                      className="cta-border inline-flex items-center gap-1.5 bg-fg text-bg border border-fg rounded-full py-1.5 px-3 sm:px-3.5 font-inter text-[10px] tracking-[0.09em] uppercase hover:bg-accent hover:border-accent hover:text-white transition-all duration-300"
-                      data-cursor
-                      title="Download classic 1-page PDF resume"
-                    >
-                      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M8 2v9M4 8l4 4 4-4M2 14h12" />
-                      </svg>
-                      <span className="hidden sm:inline">Download</span>
-                      <span>PDF</span>
-                    </a>
-
-                    <button
-                      type="button"
-                      onClick={closeResume}
-                      aria-label="Close resume"
-                      className="inline-flex items-center justify-center w-8 h-8 rounded-full border border-border text-muted hover:text-fg hover:border-border-hover transition-colors cursor-pointer"
-                      data-cursor
-                      title="Close (Esc)"
-                    >
-                      <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
-                        <path d="M2 2l10 10M12 2L2 12" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Scrollable Native Resume Content */}
-              <div
-                ref={scrollContainerRef}
-                className="overflow-y-auto overscroll-y-contain flex-1 pb-[env(safe-area-inset-bottom)]"
-              >
-                <ResumeDocument onNavigate={closeResume} embedded />
-              </div>
               </motion.div>
             </motion.div>
           </motion.div>
