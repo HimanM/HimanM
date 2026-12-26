@@ -139,27 +139,27 @@ body:has(.error-state) .custom-cursor { display: none !important; }
   --font-syne: var(--font-syne), sans-serif;
 }
 
+html:root {
+  --bg: #0C0C0B;
+  --fg: #EDEDE8;
+  --muted: #93938F;
+  --border: rgba(237,237,232,0.09);
+  --border-hover: rgba(237,237,232,0.38);
+  --accent: #FF3D00;
+}
+
+html[data-theme="light"] {
+  --bg: #F0EDE5;
+  --fg: #0C0C0B;
+  --muted: #5B5A57;
+  --border: rgba(12,12,11,0.1);
+  --border-hover: rgba(12,12,11,0.38);
+  --accent: #FF3D00;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
-  }
-
-  :root {
-    --bg: #0C0C0B;
-    --fg: #EDEDE8;
-    --muted: #93938F;
-    --border: rgba(237,237,232,0.09);
-    --border-hover: rgba(237,237,232,0.38);
-    --accent: #FF3D00;
-  }
-  
-  [data-theme="light"] {
-    --bg: #F0EDE5;
-    --fg: #0C0C0B;
-    --muted: #5B5A57;
-    --border: rgba(12,12,11,0.1);
-    --border-hover: rgba(12,12,11,0.38);
-    --accent: #FF3D00;
   }
 
   html.custom-cursor-active:not(:has(.error-state)),
