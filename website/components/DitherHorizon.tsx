@@ -30,14 +30,27 @@ function valueNoise2D(x: number, y: number): number {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 
+function fbm(x: number, y: number): number {
+  let value = 0;
+  let amp = 0.54;
+  let freq = 1;
+  for (let i = 0; i < 3; i++) {
+    value += amp * valueNoise2D(x * freq, y * freq);
+    freq *= 2.05;
+    amp *= 0.48;
+  }
+  return value;
+}
+
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
 }
 
 /**
- * Calm closing pixel-dither horizon along the bottom edge of Contact,
- * mirroring the Hero dithered pixel-cloud sky as a bookend.
+ * Airy, free-flowing pixel-dither cloud field layered behind the Contact section.
+ * Spreads organically across the full footer with asymmetric billowing plumes and loose floating pixels,
+ * using continuous radial attenuation around typography so there are zero hard edges or boxed seams.
  */
 export function DitherHorizon() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -60,7 +73,7 @@ export function DitherHorizon() {
     let reducedMotion = reducedMotionQuery.matches;
     let inView = false;
     let width = 0;
-    let height = 96;
+    let height = 420;
     let drift = 0;
     let lastTick = performance.now();
     let rafId = 0;
@@ -68,7 +81,7 @@ export function DitherHorizon() {
     const resize = () => {
       const rect = canvas.parentElement?.getBoundingClientRect();
       width = Math.max(1, Math.floor(rect?.width ?? window.innerWidth));
-      height = width < 640 ? 72 : 96;
+      height = Math.max(280, Math.floor(rect?.height ?? 420));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
@@ -80,44 +93,74 @@ export function DitherHorizon() {
 
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
+      const isMobile = width < 768;
       const isLight = isLightRef.current;
-      const px = width < 640 ? 4 : 5;
+      const px = isMobile ? 4 : 5;
       const cols = Math.ceil(width / px);
       const rows = Math.ceil(height / px);
 
-      const mistColor = isLight ? 'rgba(91, 90, 87, 0.2)' : 'rgba(237, 237, 232, 0.14)';
+      const mistColor = isLight ? 'rgba(91, 90, 87, 0.19)' : 'rgba(237, 237, 232, 0.14)';
       const bodyColor = isLight ? 'rgba(230, 62, 14, 0.3)' : 'rgba(186, 52, 12, 0.36)';
-      const crestColor = isLight ? 'rgba(255, 61, 0, 0.62)' : 'rgba(255, 61, 0, 0.65)';
+      const crestColor = isLight ? 'rgba(255, 61, 0, 0.64)' : 'rgba(255, 61, 0, 0.7)';
 
       const mistRects: number[] = [];
       const bodyRects: number[] = [];
       const crestRects: number[] = [];
 
+      const shimmerStep = Math.floor(drift * 7);
+      const scaleX = isMobile ? 0.036 : 0.022;
+      const scaleY = isMobile ? 0.044 : 0.03;
+
       for (let r = 0; r < rows; r++) {
-        // Rises gently from top (0) toward the bottom edge (1)
         const ny = r / Math.max(1, rows - 1);
-        const verticalMask = smoothstep(0.08, 1.0, ny);
-        if (verticalMask <= 0.03) continue;
+        // Very gentle entry from the top of Contact so loose floaters can drift high up freely
+        const verticalMask = smoothstep(0.02, 0.88, ny);
+        if (verticalMask <= 0.02) continue;
 
         const bayerRow = BAYER_4X4[r & 3];
 
         for (let c = 0; c < cols; c++) {
+          const nx = c / Math.max(1, cols);
+
+          // Free asymmetric billows across the width (stronger sweep right & lower-left, organic air pockets)
+          const widthSweep = 0.58 + 0.42 * smoothstep(0.24, 0.88, nx);
+
+          // Continuous radial softening behind "Say hi! Let's talk" (no rectangular cutoff!)
+          const titleDx = (nx - 0.28) * 1.15;
+          const titleDy = (ny - 0.44) * 1.25;
+          const titleDist = Math.hypot(titleDx, titleDy);
+          const titleOpen = smoothstep(0.16, 0.62, titleDist);
+          const headlineSoft = 0.34 + 0.66 * titleOpen;
+
+          const envelope = verticalMask * widthSweep * headlineSoft;
+          if (envelope <= 0.03) continue;
+
           const qx = Math.floor(c / 2) * 2;
           const qy = Math.floor(r / 2) * 2;
-          const wave =
-            valueNoise2D(qx * 0.038 + drift, qy * 0.07) * 0.68 +
-            valueNoise2D(qx * 0.085 - drift * 0.6, qy * 0.12) * 0.32;
 
-          const density = (wave * 0.92 + 0.16) * verticalMask;
+          const n = fbm(qx * scaleX + drift, qy * scaleY - drift * 0.14);
+          // Loose high-altitude floating pixel specks across the Contact section
+          const floater = hash2D(c + shimmerStep, r * 3) > 0.935 ? 0.24 * smoothstep(0.08, 0.75, ny) : 0;
+          const fringe = hash2D(c - shimmerStep, r) * 0.08;
+
+          const density = (n * 1.14 - 0.24 + fringe) * envelope + floater;
+          if (density <= 0.04) continue;
+
           const bayer = bayerRow[c & 3];
           if (density <= bayer) continue;
 
           const x = c * px;
           const y = r * px;
           const excess = density - bayer;
-          if (excess > 0.34 && ny > 0.58) {
+
+          // Smooth continuous color softening near headline so mist floats naturally without a box seam
+          const quiet = 1 - titleOpen;
+          const crestThreshold = 0.33 + quiet * 0.48;
+          const bodyThreshold = 0.17 + quiet * 0.3;
+
+          if (excess > crestThreshold && n > 0.54 && ny > 0.42) {
             crestRects.push(x, y);
-          } else if (excess > 0.15) {
+          } else if (excess > bodyThreshold && ny > 0.26) {
             bodyRects.push(x, y);
           } else {
             mistRects.push(x, y);
@@ -149,12 +192,12 @@ export function DitherHorizon() {
       (entries) => {
         inView = entries.some((entry) => entry.isIntersecting);
       },
-      { rootMargin: '120px' }
+      { rootMargin: '180px' }
     );
     observer.observe(canvas);
 
     const tick = (now: number) => {
-      if (inView && !document.hidden && now - lastTick >= 130) {
+      if (inView && !document.hidden && now - lastTick >= 125) {
         const dt = Math.min(0.25, (now - lastTick) / 1000);
         lastTick = now;
         drift += dt * 0.12;
@@ -196,8 +239,10 @@ export function DitherHorizon() {
   }, []);
 
   return (
-    <div className="relative w-full overflow-hidden pointer-events-none select-none print:hidden" aria-hidden="true">
-      <canvas ref={canvasRef} className="block w-full" />
-    </div>
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="absolute inset-0 z-0 pointer-events-none select-none print:hidden"
+    />
   );
 }

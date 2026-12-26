@@ -6,7 +6,6 @@ import { Work } from '@/components/Work';
 import { About } from '@/components/About';
 import { BadgesMarquee } from '@/components/BadgesMarquee';
 import { Contact } from '@/components/Contact';
-import { DitherHorizon } from '@/components/DitherHorizon';
 import profileData from '@/data/profile.json';
 import certifications from '@/data/certifications.json';
 
@@ -41,14 +40,15 @@ export default function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <Preloader />
       <Navbar />
-      <main>
+      <main className="relative">
         <Hero />
-        <Marquee />
-        <Work />
-        <BadgesMarquee />
-        <About />
-        <Contact />
-        <DitherHorizon />
+        <div className="relative z-10">
+          <Marquee />
+          <Work />
+          <BadgesMarquee />
+          <About />
+          <Contact />
+        </div>
       </main>
     </>
   );

@@ -6,6 +6,8 @@ import { resumeData } from '@/data/resume';
 import { withBasePath } from '@/lib/basePath';
 import { ResumeDocument } from '@/components/ResumeDocument';
 import { ResumePrintSheet } from '@/components/ResumePrintSheet';
+import { DitherCornerHint } from '@/components/DitherCornerHint';
+import { DitherMark } from '@/components/DitherMark';
 
 export function ResumeViewer() {
   const handlePrint = () => {
@@ -17,7 +19,9 @@ export function ResumeViewer() {
   return (
     <>
       {/* Native Theme-Matched Standalone Resume Page (hidden when printing / generating PDF) */}
-      <div className="no-print pt-28 md:pt-36 pb-20 px-4 sm:px-6 md:px-11 max-w-[960px] mx-auto min-h-screen flex flex-col">
+      <div className="no-print relative overflow-hidden min-h-screen">
+        <DitherCornerHint seed={3} />
+        <div className="relative z-10 pt-28 md:pt-36 pb-20 px-4 sm:px-6 md:px-11 max-w-[960px] mx-auto min-h-screen flex flex-col">
         {/* Top Header, Breadcrumbs & Actions */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 pb-6 border-b border-border mb-8 md:mb-10">
           <div>
@@ -33,7 +37,10 @@ export function ResumeViewer() {
                 Home
               </Link>
               <span className="text-[11px] text-muted/40">/</span>
-              <span className="text-[11px] tracking-[0.14em] uppercase text-muted">Resume</span>
+              <span className="inline-flex items-center gap-2 text-[11px] tracking-[0.14em] uppercase text-muted">
+                <DitherMark seed={3} />
+                Resume
+              </span>
             </div>
             <h1 className="font-syne text-[clamp(28px,4vw,44px)] font-extrabold tracking-[-0.03em] leading-tight">
               Curriculum Vitae
@@ -98,6 +105,7 @@ export function ResumeViewer() {
           >
             Get in touch →
           </Link>
+        </div>
         </div>
       </div>
 
