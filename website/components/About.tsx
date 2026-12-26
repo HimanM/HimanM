@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import Link from 'next/link';
 import { useResumeModal } from '@/components/ResumeModalProvider';
+import { DitherMark } from '@/components/DitherMark';
 import certificationsData from '@/data/certifications.json';
 
 import profileData from '@/data/profile.json';
@@ -73,7 +74,10 @@ export function About() {
     <section id="about" className="py-[80px] md:py-[120px] px-6 md:px-11">
       <div className="flex justify-between items-center pb-5 border-b border-border mb-10 md:mb-16">
         <div>
-          <p className="text-[10px] tracking-[0.14em] uppercase text-muted mb-2">My story</p>
+          <p className="inline-flex items-center gap-2 text-[10px] tracking-[0.14em] uppercase text-muted mb-2">
+            <DitherMark seed={1} />
+            My story
+          </p>
           <h2 className="font-syne text-[14vw] min-[480px]:text-[clamp(52px,8vw,110px)] max-[480px]:hyphens-manual max-[480px]:break-words font-extrabold tracking-[-0.045em] leading-[0.88]">
             About
           </h2>

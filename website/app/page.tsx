@@ -6,6 +6,7 @@ import { Work } from '@/components/Work';
 import { About } from '@/components/About';
 import { BadgesMarquee } from '@/components/BadgesMarquee';
 import { Contact } from '@/components/Contact';
+import { DitherHorizon } from '@/components/DitherHorizon';
 import profileData from '@/data/profile.json';
 import certifications from '@/data/certifications.json';
 
@@ -47,6 +48,7 @@ export default function Home() {
         <BadgesMarquee />
         <About />
         <Contact />
+        <DitherHorizon />
       </main>
     </>
   );

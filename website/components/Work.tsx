@@ -2,13 +2,17 @@ import Link from 'next/link';
 import { ProjectCards } from '@/components/ProjectCards';
 import { projects } from '@/data/projects';
 import { ProjectReveal } from '@/components/ProjectReveal';
+import { DitherMark } from '@/components/DitherMark';
 
 export function Work() {
   return (
     <section id="work" className="pt-[80px] pb-[40px] px-6 md:px-11 md:pt-[120px] md:pb-[80px]">
       <ProjectReveal className="mb-8 flex items-end justify-between md:mb-12">
         <div>
-          <p className="mb-2 text-[10px] uppercase tracking-[0.14em] text-muted">Selected DevOps work</p>
+          <p className="mb-2 inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.14em] text-muted">
+            <DitherMark seed={0} />
+            Selected DevOps work
+          </p>
           <h2 className="font-syne text-[14vw] font-extrabold leading-[0.88] tracking-[-0.045em] min-[480px]:text-[clamp(52px,8vw,110px)] max-[480px]:hyphens-manual max-[480px]:break-words">Projects</h2>
         </div>
         <span className="mb-1 hidden text-[11px] uppercase tracking-[0.12em] text-muted sm:block">{String(projects.length).padStart(2, '0')} case studies</span>

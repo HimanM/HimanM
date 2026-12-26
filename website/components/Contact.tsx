@@ -5,6 +5,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import profileData from '@/data/profile.json';
 import { withBasePath } from '@/lib/basePath';
+import { DitherMark } from '@/components/DitherMark';
 
 export function Contact() {
   const [copied, setCopied] = useState(false);
@@ -17,8 +18,11 @@ export function Contact() {
   };
 
   return (
-    <section id="contact" className="pt-[80px] md:pt-[120px] px-6 md:px-11 pb-20">
-      <p className="text-[10px] tracking-[0.14em] uppercase text-muted mb-2">Get in touch</p>
+    <section id="contact" className="pt-[80px] md:pt-[120px] px-6 md:px-11 pb-16">
+      <p className="inline-flex items-center gap-2 text-[10px] tracking-[0.14em] uppercase text-muted mb-2">
+        <DitherMark seed={2} />
+        Get in touch
+      </p>
       
       <div className="font-syne text-[14vw] min-[480px]:text-[clamp(52px,9vw,130px)] max-[480px]:hyphens-manual max-[480px]:break-words font-extrabold tracking-[-0.045em] leading-[0.88] my-14 md:my-18">
         <span className="block relative pb-[0.2em] -mb-[0.2em]">
