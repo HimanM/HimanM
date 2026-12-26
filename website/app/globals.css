@@ -162,14 +162,18 @@ body:has(.error-state) .custom-cursor { display: none !important; }
     --accent: #FF3D00;
   }
 
-  body, *, *::before, *::after {
+  html.custom-cursor-active:not(:has(.error-state)),
+  html.custom-cursor-active:not(:has(.error-state)) *,
+  html.custom-cursor-active:not(:has(.error-state)) *::before,
+  html.custom-cursor-active:not(:has(.error-state)) *::after {
     cursor: none !important;
   }
 
-  [data-cursor], a, button, [role="button"] { cursor: none !important; }
-
-  @media (hover: none) and (pointer: coarse) {
-    body, *, *::before, *::after { cursor: auto !important; }
+  @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+    html.custom-cursor-active,
+    html.custom-cursor-active *,
+    html.custom-cursor-active *::before,
+    html.custom-cursor-active *::after { cursor: auto !important; }
     .custom-cursor { display: none !important; }
   }
 
@@ -185,7 +189,7 @@ body:has(.error-state) .custom-cursor { display: none !important; }
 }
 
 .hover-trigger {
-  cursor: none;
+  cursor: pointer;
 }
 
 @keyframes blink {
