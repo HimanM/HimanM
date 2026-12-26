@@ -246,3 +246,74 @@ body.is-hovering .cursor-label-dot {
 .marquee-track:has(a:hover) {
   animation-play-state: paused;
 }
+
+/* Native resume sheet surface (adapts to dark/light themes) */
+.resume-sheet {
+  background: #121211;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
+}
+
+[data-theme="light"] .resume-sheet {
+  background: #F7F5EF;
+  box-shadow: 0 20px 60px rgba(12, 12, 11, 0.08);
+}
+
+/* Classic 1-page A4 Merriweather print/PDF layout */
+.resume-print-sheet {
+  font-family: var(--font-merriweather), 'Merriweather', Georgia, serif;
+  color: #2E3D50;
+  background: #FFFFFF;
+}
+
+.resume-print-section {
+  margin-top: 8.5pt;
+}
+
+.resume-print-heading {
+  font-family: var(--font-merriweather), 'Merriweather', Georgia, serif;
+  font-size: 10pt;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: #2E3D50;
+  padding-top: 7.5pt;
+  border-top: 0.5pt solid #E5E7EB;
+  padding-bottom: 1.5pt;
+  border-bottom: 0.6pt solid #000000;
+  margin: 0 0 4.5pt;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #2E3D50 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body::after,
+  .custom-cursor,
+  .no-print {
+    display: none !important;
+  }
+
+  .resume-print-sheet {
+    display: block !important;
+    width: 210mm;
+    padding: 36pt;
+    box-sizing: border-box;
+    margin: 0 auto;
+    background: #FFFFFF !important;
+    color: #2E3D50 !important;
+  }
+}
