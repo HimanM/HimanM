@@ -10,6 +10,18 @@ const BAYER_4X4 = [
   [15 / 16, 7 / 16, 13 / 16, 5 / 16],
 ];
 
+type PixelTier = 0 | 1 | 2;
+
+interface CornerPixel {
+  homeX: number;
+  homeY: number;
+  tier: PixelTier;
+  phase: number;
+  driftAmp: number;
+  bobAmp: number;
+  speed: number;
+}
+
 function hash2D(ix: number, iy: number): number {
   let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263);
   n = Math.imul(n ^ (n >>> 13), 1274126177);
@@ -49,8 +61,7 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 
 /**
  * Whisper-light top-right corner pixel-dither mist for secondary pages (/projects, /projects/[slug], /resume).
- * Intentionally sparse and low-contrast so it echoes the Hero sky motif without distracting from reading content.
- * Always hidden in print / PDF export.
+ * Matches the sparse, lively stepped breeze of the Hero sky and is always hidden in print / PDF export.
  */
 export function DitherCornerHint({ seed = 0 }: { seed?: number }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -74,9 +85,71 @@ export function DitherCornerHint({ seed = 0 }: { seed?: number }) {
     let inView = true;
     let width = 0;
     let height = 240;
-    let drift = seed * 3.7;
+    let px = 5;
+    let pixels: CornerPixel[] = [];
+    let ambientTime = seed * 3.1;
     let lastTick = performance.now();
     let rafId = 0;
+
+    const buildPixels = () => {
+      px = width < 480 ? 4 : 5;
+      const stride = width < 480 ? 8 : 10;
+      const cols = Math.ceil(width / stride);
+      const rows = Math.ceil(height / stride);
+      const next: CornerPixel[] = [];
+
+      const scaleX = 0.065;
+      const scaleY = 0.075;
+
+      for (let r = 0; r < rows; r++) {
+        const ny = (r + 0.5) / rows;
+        const bayerRow = BAYER_4X4[r & 3];
+        const navBreath = 0.2 + 0.8 * smoothstep(0.08, 0.36, ny);
+
+        for (let c = 0; c < cols; c++) {
+          const nx = (c + 0.5) / cols;
+
+          const dx = (1 - nx) * 1.1;
+          const dy = Math.max(0, ny - 0.14) * 1.15;
+          const cornerDist = Math.hypot(dx, dy);
+          const cornerMask = 1 - smoothstep(0.08, 0.9, cornerDist);
+          if (cornerMask <= 0.03) continue;
+
+          const qx = Math.floor(c / 2) * 2;
+          const qy = Math.floor(r / 2) * 2;
+          const n = fbm(qx * scaleX + seed * 1.9, qy * scaleY + seed * 1.1);
+          const jitter = hash2D(c * 13 + seed * 7, r * 19 + 5) * 0.07;
+
+          const density = (n * 0.96 - 0.34 + jitter) * cornerMask * navBreath;
+          if (density <= 0.06) continue;
+
+          const bayer = bayerRow[c & 3];
+          if (density <= bayer) continue;
+
+          const excess = density - bayer;
+          if (excess < 0.09 && hash2D(c * 29 + seed, r * 31) > 0.52) continue;
+
+          let tier: PixelTier = 0;
+          if (excess > 0.24 && n > 0.56 && cornerDist < 0.44) {
+            tier = 2;
+          } else if (excess > 0.13 && cornerDist < 0.64) {
+            tier = 1;
+          }
+
+          next.push({
+            homeX: Math.round((c * stride + (stride - px) * 0.5) / px) * px,
+            homeY: Math.round((r * stride + (stride - px) * 0.5) / px) * px,
+            tier,
+            phase: hash2D(c * 47 + seed, r * 53) * Math.PI * 2,
+            driftAmp: 1.5 + hash2D(c * 61, r * 67) * 1.2,
+            bobAmp: 0.55 + hash2D(c * 71, r * 73) * 0.65,
+            speed: 0.75 + hash2D(c * 79, r * 83) * 0.7,
+          });
+        }
+      }
+
+      pixels = next;
+    };
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -86,68 +159,40 @@ export function DitherCornerHint({ seed = 0 }: { seed?: number }) {
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      buildPixels();
       draw();
     };
 
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
       const isLight = isLightRef.current;
-      const px = width < 480 ? 4 : 5;
-      const cols = Math.ceil(width / px);
-      const rows = Math.ceil(height / px);
 
-      // Deliberately whisper-light opacity tiers for sub-page calm
-      const mistColor = isLight ? 'rgba(91, 90, 87, 0.13)' : 'rgba(237, 237, 232, 0.09)';
-      const bodyColor = isLight ? 'rgba(230, 62, 14, 0.18)' : 'rgba(186, 52, 12, 0.22)';
-      const crestColor = isLight ? 'rgba(255, 61, 0, 0.42)' : 'rgba(255, 61, 0, 0.46)';
+      const mistColor = isLight ? 'rgba(91, 90, 87, 0.16)' : 'rgba(237, 237, 232, 0.11)';
+      const bodyColor = isLight ? 'rgba(230, 62, 14, 0.22)' : 'rgba(196, 56, 14, 0.26)';
+      const crestColor = isLight ? 'rgba(255, 61, 0, 0.54)' : 'rgba(255, 61, 0, 0.58)';
 
       const mistRects: number[] = [];
       const bodyRects: number[] = [];
       const crestRects: number[] = [];
 
-      const shimmerStep = Math.floor(drift * 6);
-      const scaleX = 0.036;
-      const scaleY = 0.044;
+      const shimmerTick = Math.floor(ambientTime * 6);
 
-      for (let r = 0; r < rows; r++) {
-        const ny = (r + 0.5) / rows;
-        const bayerRow = BAYER_4X4[r & 3];
+      for (let i = 0; i < pixels.length; i++) {
+        const p = pixels[i];
+        if (p.tier === 0 && Math.sin(p.phase + shimmerTick * 0.5) < -0.58) continue;
 
-        // Keep breathing room right under fixed navbar links
-        const navBreath = 0.25 + 0.75 * smoothstep(0.06, 0.34, ny);
+        const dx = Math.round(Math.sin(ambientTime * 0.9 * p.speed + p.phase) * p.driftAmp) * px;
+        const dy = Math.round(Math.cos(ambientTime * 0.7 * p.speed + p.phase * 1.2) * p.bobAmp) * px;
 
-        for (let c = 0; c < cols; c++) {
-          const nx = (c + 0.5) / cols;
+        const x = p.homeX + dx;
+        const y = p.homeY + dy;
 
-          // Smooth radial falloff anchored to the upper-right corner
-          const dx = (1 - nx) * 1.1;
-          const dy = Math.max(0, ny - 0.12) * 1.15;
-          const cornerDist = Math.hypot(dx, dy);
-          const cornerMask = 1 - smoothstep(0.08, 0.92, cornerDist);
-          if (cornerMask <= 0.02) continue;
-
-          const qx = Math.floor(c / 2) * 2;
-          const qy = Math.floor(r / 2) * 2;
-          const n = fbm(qx * scaleX - drift, qy * scaleY + drift * 0.12);
-          const fringe = hash2D(c + shimmerStep, r + seed * 17) * 0.06;
-
-          const density = (n * 0.92 - 0.28 + fringe) * cornerMask * navBreath;
-          if (density <= 0.04) continue;
-
-          const bayer = bayerRow[c & 3];
-          if (density <= bayer) continue;
-
-          const x = c * px;
-          const y = r * px;
-          const excess = density - bayer;
-
-          if (excess > 0.26 && n > 0.58 && cornerDist < 0.42) {
-            crestRects.push(x, y);
-          } else if (excess > 0.14 && cornerDist < 0.62) {
-            bodyRects.push(x, y);
-          } else {
-            mistRects.push(x, y);
-          }
+        if (p.tier === 2) {
+          crestRects.push(x, y);
+        } else if (p.tier === 1) {
+          bodyRects.push(x, y);
+        } else {
+          mistRects.push(x, y);
         }
       }
 
@@ -180,10 +225,10 @@ export function DitherCornerHint({ seed = 0 }: { seed?: number }) {
     observer.observe(canvas);
 
     const tick = (now: number) => {
-      if (inView && !document.hidden && now - lastTick >= 150) {
+      if (inView && !document.hidden && now - lastTick >= 95) {
         const dt = Math.min(0.25, (now - lastTick) / 1000);
         lastTick = now;
-        drift += dt * 0.09;
+        ambientTime += dt;
         draw();
       }
       rafId = requestAnimationFrame(tick);

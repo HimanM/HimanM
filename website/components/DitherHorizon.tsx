@@ -10,6 +10,18 @@ const BAYER_4X4 = [
   [15 / 16, 7 / 16, 13 / 16, 5 / 16],
 ];
 
+type PixelTier = 0 | 1 | 2;
+
+interface FooterPixel {
+  homeX: number;
+  homeY: number;
+  tier: PixelTier;
+  phase: number;
+  driftAmp: number;
+  bobAmp: number;
+  speed: number;
+}
+
 function hash2D(ix: number, iy: number): number {
   let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263);
   n = Math.imul(n ^ (n >>> 13), 1274126177);
@@ -48,9 +60,8 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 }
 
 /**
- * Airy, free-flowing pixel-dither cloud field layered behind the Contact section.
- * Spreads organically across the full footer with asymmetric billowing plumes and loose floating pixels,
- * using continuous radial attenuation around typography so there are zero hard edges or boxed seams.
+ * Calm, sparse, lively pixel-dither field behind the Contact section — matching the refined Hero sky density
+ * with loose drifting embers/mist and continuous radial softening behind "Say hi! Let's talk".
  */
 export function DitherHorizon() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -74,9 +85,84 @@ export function DitherHorizon() {
     let inView = false;
     let width = 0;
     let height = 420;
-    let drift = 0;
+    let px = 5;
+    let pixels: FooterPixel[] = [];
+    let ambientTime = 0;
     let lastTick = performance.now();
     let rafId = 0;
+
+    const buildPixels = () => {
+      const isMobile = width < 768;
+      px = isMobile ? 4 : 5;
+      // Match the calm, uncluttered sparse stride of the Hero sky
+      const stride = isMobile ? 8 : 10;
+      const cols = Math.ceil(width / stride);
+      const rows = Math.ceil(height / stride);
+      const next: FooterPixel[] = [];
+
+      const scaleX = isMobile ? 0.062 : 0.042;
+      const scaleY = isMobile ? 0.072 : 0.052;
+
+      for (let r = 0; r < rows; r++) {
+        const ny = (r + 0.5) / rows;
+        const verticalMask = smoothstep(0.06, 0.92, ny);
+        if (verticalMask <= 0.03) continue;
+
+        const bayerRow = BAYER_4X4[r & 3];
+
+        for (let c = 0; c < cols; c++) {
+          const nx = (c + 0.5) / cols;
+
+          // Asymmetric airy sweep across right and lower edges
+          const widthSweep = 0.42 + 0.58 * smoothstep(0.22, 0.88, nx);
+
+          // Continuous radial softening behind "Say hi! Let's talk"
+          const titleDx = (nx - 0.28) * 1.15;
+          const titleDy = (ny - 0.45) * 1.25;
+          const titleDist = Math.hypot(titleDx, titleDy);
+          const titleOpen = smoothstep(0.18, 0.62, titleDist);
+          const headlineSoft = 0.22 + 0.78 * titleOpen;
+
+          const envelope = verticalMask * widthSweep * headlineSoft;
+          if (envelope <= 0.05) continue;
+
+          const qx = Math.floor(c / 2) * 2;
+          const qy = Math.floor(r / 2) * 2;
+          const n = fbm(qx * scaleX + 3.2, qy * scaleY + 1.8);
+          const jitter = hash2D(c * 17 + 3, r * 23 + 7) * 0.08;
+
+          const density = (n * 1.02 - 0.34 + jitter) * envelope;
+          if (density <= 0.06) continue;
+
+          const bayer = bayerRow[c & 3];
+          if (density <= bayer) continue;
+
+          const excess = density - bayer;
+          const keepRand = hash2D(c * 31 + 9, r * 37 + 5);
+          if (excess < 0.09 && keepRand > 0.52) continue;
+
+          let tier: PixelTier = 0;
+          const quiet = 1 - titleOpen;
+          if (excess > 0.25 + quiet * 0.35 && n > 0.55 && ny > 0.42) {
+            tier = 2;
+          } else if (excess > 0.13 + quiet * 0.25 && ny > 0.24) {
+            tier = 1;
+          }
+
+          next.push({
+            homeX: Math.round((c * stride + (stride - px) * 0.5) / px) * px,
+            homeY: Math.round((r * stride + (stride - px) * 0.5) / px) * px,
+            tier,
+            phase: hash2D(c * 53, r * 59) * Math.PI * 2,
+            driftAmp: (tier === 0 ? 2.2 : 1.6) + hash2D(c * 61, r * 67) * 1.3,
+            bobAmp: 0.6 + hash2D(c * 71, r * 73) * 0.8,
+            speed: 0.75 + hash2D(c * 79, r * 83) * 0.7,
+          });
+        }
+      }
+
+      pixels = next;
+    };
 
     const resize = () => {
       const rect = canvas.parentElement?.getBoundingClientRect();
@@ -88,83 +174,41 @@ export function DitherHorizon() {
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      buildPixels();
       draw();
     };
 
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
-      const isMobile = width < 768;
       const isLight = isLightRef.current;
-      const px = isMobile ? 4 : 5;
-      const cols = Math.ceil(width / px);
-      const rows = Math.ceil(height / px);
 
-      const mistColor = isLight ? 'rgba(91, 90, 87, 0.19)' : 'rgba(237, 237, 232, 0.14)';
-      const bodyColor = isLight ? 'rgba(230, 62, 14, 0.3)' : 'rgba(186, 52, 12, 0.36)';
-      const crestColor = isLight ? 'rgba(255, 61, 0, 0.64)' : 'rgba(255, 61, 0, 0.7)';
+      const mistColor = isLight ? 'rgba(91, 90, 87, 0.22)' : 'rgba(237, 237, 232, 0.15)';
+      const bodyColor = isLight ? 'rgba(230, 62, 14, 0.34)' : 'rgba(196, 56, 14, 0.4)';
+      const crestColor = isLight ? 'rgba(255, 61, 0, 0.76)' : 'rgba(255, 61, 0, 0.8)';
 
       const mistRects: number[] = [];
       const bodyRects: number[] = [];
       const crestRects: number[] = [];
 
-      const shimmerStep = Math.floor(drift * 7);
-      const scaleX = isMobile ? 0.036 : 0.022;
-      const scaleY = isMobile ? 0.044 : 0.03;
+      const shimmerTick = Math.floor(ambientTime * 6);
 
-      for (let r = 0; r < rows; r++) {
-        const ny = r / Math.max(1, rows - 1);
-        // Very gentle entry from the top of Contact so loose floaters can drift high up freely
-        const verticalMask = smoothstep(0.02, 0.88, ny);
-        if (verticalMask <= 0.02) continue;
+      for (let i = 0; i < pixels.length; i++) {
+        const p = pixels[i];
+        const shimmerWave = Math.sin(p.phase + shimmerTick * 0.5);
+        if (p.tier === 0 && shimmerWave < -0.62) continue;
 
-        const bayerRow = BAYER_4X4[r & 3];
+        const dx = Math.round(Math.sin(ambientTime * 0.95 * p.speed + p.phase) * p.driftAmp) * px;
+        const dy = Math.round(Math.cos(ambientTime * 0.72 * p.speed + p.phase * 1.3) * p.bobAmp) * px;
 
-        for (let c = 0; c < cols; c++) {
-          const nx = c / Math.max(1, cols);
+        const x = p.homeX + dx;
+        const y = p.homeY + dy;
 
-          // Free asymmetric billows across the width (stronger sweep right & lower-left, organic air pockets)
-          const widthSweep = 0.58 + 0.42 * smoothstep(0.24, 0.88, nx);
-
-          // Continuous radial softening behind "Say hi! Let's talk" (no rectangular cutoff!)
-          const titleDx = (nx - 0.28) * 1.15;
-          const titleDy = (ny - 0.44) * 1.25;
-          const titleDist = Math.hypot(titleDx, titleDy);
-          const titleOpen = smoothstep(0.16, 0.62, titleDist);
-          const headlineSoft = 0.34 + 0.66 * titleOpen;
-
-          const envelope = verticalMask * widthSweep * headlineSoft;
-          if (envelope <= 0.03) continue;
-
-          const qx = Math.floor(c / 2) * 2;
-          const qy = Math.floor(r / 2) * 2;
-
-          const n = fbm(qx * scaleX + drift, qy * scaleY - drift * 0.14);
-          // Loose high-altitude floating pixel specks across the Contact section
-          const floater = hash2D(c + shimmerStep, r * 3) > 0.935 ? 0.24 * smoothstep(0.08, 0.75, ny) : 0;
-          const fringe = hash2D(c - shimmerStep, r) * 0.08;
-
-          const density = (n * 1.14 - 0.24 + fringe) * envelope + floater;
-          if (density <= 0.04) continue;
-
-          const bayer = bayerRow[c & 3];
-          if (density <= bayer) continue;
-
-          const x = c * px;
-          const y = r * px;
-          const excess = density - bayer;
-
-          // Smooth continuous color softening near headline so mist floats naturally without a box seam
-          const quiet = 1 - titleOpen;
-          const crestThreshold = 0.33 + quiet * 0.48;
-          const bodyThreshold = 0.17 + quiet * 0.3;
-
-          if (excess > crestThreshold && n > 0.54 && ny > 0.42) {
-            crestRects.push(x, y);
-          } else if (excess > bodyThreshold && ny > 0.26) {
-            bodyRects.push(x, y);
-          } else {
-            mistRects.push(x, y);
-          }
+        if (p.tier === 2) {
+          crestRects.push(x, y);
+        } else if (p.tier === 1) {
+          bodyRects.push(x, y);
+        } else {
+          mistRects.push(x, y);
         }
       }
 
@@ -197,10 +241,10 @@ export function DitherHorizon() {
     observer.observe(canvas);
 
     const tick = (now: number) => {
-      if (inView && !document.hidden && now - lastTick >= 125) {
+      if (inView && !document.hidden && now - lastTick >= 90) {
         const dt = Math.min(0.25, (now - lastTick) / 1000);
         lastTick = now;
-        drift += dt * 0.12;
+        ambientTime += dt;
         draw();
       }
       rafId = requestAnimationFrame(tick);
@@ -211,6 +255,7 @@ export function DitherHorizon() {
       if (reducedMotion && rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
+        ambientTime = 0;
         draw();
       } else if (!reducedMotion && !rafId) {
         lastTick = performance.now();

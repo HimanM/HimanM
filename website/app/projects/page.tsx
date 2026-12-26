@@ -6,6 +6,7 @@ import { projects } from '@/data/projects';
 import profileData from '@/data/profile.json';
 import { ProjectReveal } from '@/components/ProjectReveal';
 import { DitherCornerHint } from '@/components/DitherCornerHint';
+import { DitherFooterHint } from '@/components/DitherFooterHint';
 import { DitherMark } from '@/components/DitherMark';
 
 const pageUrl = 'https://www.himanm.com/projects';
@@ -53,8 +54,9 @@ export default function ProjectsPage() {
   return (
     <>
       <Navbar />
-      <main className="relative overflow-hidden min-h-screen px-6 pb-20 pt-28 md:px-11 md:pt-32">
+      <main className="relative overflow-hidden min-h-screen px-6 pb-24 pt-28 md:px-11 md:pt-32">
         <DitherCornerHint seed={1} />
+        <DitherFooterHint seed={1} />
         <div className="relative z-10 mx-auto max-w-[1120px]">
           <nav aria-label="Breadcrumb" className="project-breadcrumb">
             <Link href="/#hero" className="transition-colors hover:text-fg">Home</Link>

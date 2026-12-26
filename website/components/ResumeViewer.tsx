@@ -7,6 +7,7 @@ import { withBasePath } from '@/lib/basePath';
 import { ResumeDocument } from '@/components/ResumeDocument';
 import { ResumePrintSheet } from '@/components/ResumePrintSheet';
 import { DitherCornerHint } from '@/components/DitherCornerHint';
+import { DitherFooterHint } from '@/components/DitherFooterHint';
 import { DitherMark } from '@/components/DitherMark';
 
 export function ResumeViewer() {
@@ -21,7 +22,8 @@ export function ResumeViewer() {
       {/* Native Theme-Matched Standalone Resume Page (hidden when printing / generating PDF) */}
       <div className="no-print relative overflow-hidden min-h-screen">
         <DitherCornerHint seed={3} />
-        <div className="relative z-10 pt-28 md:pt-36 pb-20 px-4 sm:px-6 md:px-11 max-w-[960px] mx-auto min-h-screen flex flex-col">
+        <DitherFooterHint seed={3} />
+        <div className="relative z-10 pt-28 md:pt-36 pb-24 px-4 sm:px-6 md:px-11 max-w-[960px] mx-auto min-h-screen flex flex-col">
         {/* Top Header, Breadcrumbs & Actions */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 pb-6 border-b border-border mb-8 md:mb-10">
           <div>

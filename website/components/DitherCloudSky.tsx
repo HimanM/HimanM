@@ -23,8 +23,12 @@ interface SkyPixel {
   arcOffset: number;
   /** Gentle ambient shimmer phase */
   phase: number;
-  /** Subtle horizontal drift amplitude while at rest */
+  /** Horizontal wind drift amplitude (in grid cells) while at rest */
   driftAmp: number;
+  /** Gentle vertical buoyancy amplitude (in grid cells) while at rest */
+  bobAmp: number;
+  /** Per-pixel ambient breeze speed multiplier */
+  speed: number;
 }
 
 interface DitherCloudSkyProps {
@@ -82,8 +86,8 @@ function lerp(a: number, b: number, t: number): number {
 
 /**
  * Minimal, calm Hero pixel-dither sky mapped to HimanM's obsidian/warm-paper + vermilion (#FF3D00) palette.
- * - At rest (y = 0): sparse, airy Bayer-dithered pixel clusters across the upper Hero sky, gradually fading
- *   to completely clean negative space across the bottom ~15% of the landing screen.
+ * - At rest (y = 0): sparse, airy Bayer-dithered pixel clusters across the upper Hero sky with a lively stepped breeze,
+ *   gradually fading to completely clean negative space across the bottom ~15% of the landing screen.
  * - On scroll: every pixel peels smoothly out of the sky along a quantized grid path and accumulates directly
  *   onto the top dot (tittle) of the 'i' in "Himan", lighting up the 'i' dot in vermilion (#FF3D00) as they land.
  */
@@ -119,8 +123,8 @@ export function DitherCloudSky({ targetAnchorRef, targetDotRef }: DitherCloudSky
     let lastAmbientDraw = performance.now();
     let rafId = 0;
 
-    // Gentle stepped shimmer cadence at rest (~7 FPS), full 60 FPS while scrolling
-    const AMBIENT_INTERVAL_MS = 135;
+    // Lively stepped pixel-art cadence at rest (~12 FPS), full 60 FPS while scrolling
+    const AMBIENT_INTERVAL_MS = 85;
 
     const getTargetPoint = (): { x: number; y: number; dotRadius: number; visible: boolean } => {
       const anchor = targetAnchorRef?.current;
@@ -232,7 +236,9 @@ export function DitherCloudSky({ targetAnchorRef, targetDotRef }: DitherCloudSky
             delay,
             arcOffset,
             phase: hash2D(c * 53, r * 59) * Math.PI * 2,
-            driftAmp: tier === 0 ? 1.0 : 0.65,
+            driftAmp: (tier === 0 ? 2.4 : 1.7) + hash2D(c * 61, r * 67) * 1.4,
+            bobAmp: 0.65 + hash2D(c * 71, r * 73) * 0.85,
+            speed: 0.75 + hash2D(c * 79, r * 83) * 0.75,
           });
         }
       }
@@ -287,7 +293,7 @@ export function DitherCloudSky({ targetAnchorRef, targetDotRef }: DitherCloudSky
       const bodyRects: number[] = [];
       const crestRects: number[] = [];
 
-      const shimmerTick = Math.floor(ambientTime * 5);
+      const shimmerTick = Math.floor(ambientTime * 6.5);
 
       for (let i = 0; i < pixels.length; i++) {
         const p = pixels[i];
@@ -301,15 +307,18 @@ export function DitherCloudSky({ targetAnchorRef, targetDotRef }: DitherCloudSky
         // Once a pixel has landed inside the lit vermilion 'i' dot, absorb it cleanly so it merges into the dot
         if (t >= 0.985 && dotCharge > 0.72) continue;
 
-        // Subtle stepped shimmer at rest (keeps static cloud field quietly alive)
-        const shimmerWave = Math.sin(p.phase + shimmerTick * 0.45);
-        if (scrollCurrent < 0.04 && p.tier === 0 && shimmerWave < -0.68) continue;
+        // Lively stepped shimmer at rest (keeps sparse pixel field organically alive)
+        const shimmerWave = Math.sin(p.phase + shimmerTick * 0.52);
+        if (scrollCurrent < 0.04 && p.tier === 0 && shimmerWave < -0.62) continue;
 
-        // Slight calm drift when resting at y=0, smoothly damped to 0 as flight begins
+        // Lively stepped breeze (horizontal glide + gentle vertical buoyancy) at rest, smoothly damped as flight begins
         const restWeight = 1 - Math.min(1, t * 2.2);
-        const restDriftX = Math.round(Math.sin(ambientTime * 0.5 + p.phase) * p.driftAmp * restWeight) * px;
+        const restDriftX =
+          Math.round(Math.sin(ambientTime * 1.05 * p.speed + p.phase) * p.driftAmp * restWeight) * px;
+        const restDriftY =
+          Math.round(Math.cos(ambientTime * 0.78 * p.speed + p.phase * 1.3) * p.bobAmp * restWeight) * px;
         const startX = p.homeX + restDriftX;
-        const startY = p.homeY;
+        const startY = p.homeY + restDriftY;
 
         // Curved inward trajectory toward the live 'i' dot coordinates
         const dx = target.x - startX;
