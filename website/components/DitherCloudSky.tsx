@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { type RefObject, useEffect, useRef } from 'react';
 import { useTheme } from 'next-themes';
 
 // Classic 4x4 ordered Bayer matrix normalized to [0, 1)
@@ -10,6 +10,27 @@ const BAYER_4X4 = [
   [3 / 16, 11 / 16, 1 / 16, 9 / 16],
   [15 / 16, 7 / 16, 13 / 16, 5 / 16],
 ];
+
+type PixelTier = 0 | 1 | 2; // 0 = mist, 1 = ember body, 2 = vermilion crest
+
+interface SkyPixel {
+  homeX: number;
+  homeY: number;
+  tier: PixelTier;
+  /** Stagger start [0..1] so pixels peel off organically rather than all at once */
+  delay: number;
+  /** Slight organic perpendicular arc curvature during flight into the 'i' dot */
+  arcOffset: number;
+  /** Gentle ambient shimmer phase */
+  phase: number;
+  /** Subtle horizontal drift amplitude while at rest */
+  driftAmp: number;
+}
+
+interface DitherCloudSkyProps {
+  targetAnchorRef?: RefObject<HTMLSpanElement | null>;
+  targetDotRef?: RefObject<HTMLSpanElement | null>;
+}
 
 function hash2D(ix: number, iy: number): number {
   let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263);
@@ -50,18 +71,23 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+function easeInOutCubic(t: number): number {
+  const x = Math.max(0, Math.min(1, t));
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+}
+
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
 /**
- * Viewport-pinned Hero dithered pixel-cloud sky mapped to HimanM's obsidian/warm-paper + vermilion (#FF3D00) palette.
- * - At rest (y = 0): organic Bayer-dithered pixel clouds spread seamlessly across the Hero, richest in the upper/right sky
- *   and smoothly thinning into subtle, unboxed mist across the main header so there is zero separation seam.
- * - On scroll: pinned to the viewport so the full field visibly streams inward and condenses into a single crisp
- *   dithered square and then a single vermilion pinpoint at screen center before dissolving cleanly into Projects.
+ * Minimal, calm Hero pixel-dither sky mapped to HimanM's obsidian/warm-paper + vermilion (#FF3D00) palette.
+ * - At rest (y = 0): sparse, airy Bayer-dithered pixel clusters across the upper Hero sky, gradually fading
+ *   to completely clean negative space across the bottom ~15% of the landing screen.
+ * - On scroll: every pixel peels smoothly out of the sky along a quantized grid path and accumulates directly
+ *   onto the top dot (tittle) of the 'i' in "Himan", lighting up the 'i' dot in vermilion (#FF3D00) as they land.
  */
-export function DitherCloudSky() {
+export function DitherCloudSky({ targetAnchorRef, targetDotRef }: DitherCloudSkyProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const { resolvedTheme } = useTheme();
   const isLightRef = useRef(false);
@@ -83,19 +109,141 @@ export function DitherCloudSky() {
 
     let width = 0;
     let height = 0;
+    let px = 5;
+    let pixels: SkyPixel[] = [];
+
     let scrollTarget = 0;
     let scrollCurrent = 0;
-    let drift = 0;
-    let lastAmbientTick = performance.now();
+    let ambientTime = 0;
     let lastFrameTime = performance.now();
+    let lastAmbientDraw = performance.now();
     let rafId = 0;
 
-    // Stepped ambient shimmer cadence (~8-9 FPS at rest, smooth 60 FPS while scrolling)
-    const AMBIENT_INTERVAL_MS = 115;
+    // Gentle stepped shimmer cadence at rest (~7 FPS), full 60 FPS while scrolling
+    const AMBIENT_INTERVAL_MS = 135;
+
+    const getTargetPoint = (): { x: number; y: number; dotRadius: number; visible: boolean } => {
+      const anchor = targetAnchorRef?.current;
+      if (anchor) {
+        const rect = anchor.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          // Top dot (tittle) of Syne extrabold lowercase 'i' sits centered near the top 10% of its inline-block box
+          const x = rect.left + rect.width * 0.5;
+          const y = rect.top + rect.height * 0.1;
+          const dotRadius = Math.max(4, rect.width * 0.24);
+          const visible = rect.bottom > -40 && rect.top < height + 40;
+          return { x, y, dotRadius, visible };
+        }
+      }
+      // Safe fallback before hydration/layout settles
+      return {
+        x: width < 768 ? width * 0.25 : width * 0.21,
+        y: height * 0.49 - window.scrollY,
+        dotRadius: 8,
+        visible: true,
+      };
+    };
+
+    const buildPixelField = () => {
+      const isMobile = width < 768;
+      px = isMobile ? 4 : 5;
+      // Use a slightly airier cell stride so pixels breathe cleanly with zero visual clutter
+      const stride = isMobile ? 8 : 10;
+      const cols = Math.ceil(width / stride);
+      const rows = Math.ceil(height / stride);
+      const nextPixels: SkyPixel[] = [];
+
+      const scaleX = isMobile ? 0.068 : 0.048;
+      const scaleY = isMobile ? 0.088 : 0.068;
+
+      for (let r = 0; r < rows; r++) {
+        const ny = (r + 0.5) / rows;
+        // Fade cleanly to zero across the bottom ~15-22% of the landing screen (keeps bio & status pills completely clear)
+        const bottomFade = 1 - smoothstep(0.66, 0.85, ny);
+        if (bottomFade <= 0.02) continue;
+
+        // Clean breathing space behind top navbar links
+        const navBreath = 0.08 + 0.92 * smoothstep(0.06, isMobile ? 0.16 : 0.18, ny);
+        const bayerRow = BAYER_4X4[r & 3];
+
+        for (let c = 0; c < cols; c++) {
+          const nx = (c + 0.5) / cols;
+
+          // Keep a calm, airy silhouette: soft upper-right & mid-sky cloud pockets, whisper-light near title
+          const rightSweep = isMobile ? 0.65 + 0.35 * smoothstep(0.1, 0.9, nx) : 0.36 + 0.64 * smoothstep(0.16, 0.84, nx);
+          const upperBias = 0.42 + 0.58 * (1 - smoothstep(0.28, 0.82, ny));
+
+          // Continuous radial softening around the headline ("Himan Manduja") — no hard box seam
+          const titleDx = (nx - (isMobile ? 0.42 : 0.29)) * 1.15;
+          const titleDy = (ny - 0.62) * 1.35;
+          const titleDist = Math.hypot(titleDx, titleDy);
+          const titleOpen = smoothstep(0.14, 0.54, titleDist);
+          const titleAttenuation = lerp(0.28, 1.0, titleOpen);
+
+          // Quiet the vertical SCROLL indicator on desktop
+          const scrollRailQuiet = isMobile
+            ? 1
+            : 1 - 0.82 * smoothstep(0.89, 0.96, nx) * smoothstep(0.08, 0.46, ny);
+
+          const envelope = navBreath * bottomFade * rightSweep * upperBias * titleAttenuation * scrollRailQuiet;
+          if (envelope <= 0.05) continue;
+
+          // Quantized fBM cloud pockets with intentionally higher threshold for minimal, uncluttered elegance
+          const qx = Math.floor(c / 2) * 2;
+          const qy = Math.floor(r / 2) * 2;
+          const n = fbm(qx * scaleX + 1.4, qy * scaleY + 0.7);
+          const jitter = hash2D(c * 13 + 7, r * 19 + 3) * 0.08;
+
+          const density = (n * 1.06 - 0.34 + jitter) * envelope;
+          if (density <= 0.06) continue;
+
+          const bayer = bayerRow[c & 3];
+          if (density <= bayer) continue;
+
+          const excess = density - bayer;
+
+          // Extra sparseness check so the landing screen stays minimal and refined
+          const keepRand = hash2D(c * 31 + 5, r * 37 + 11);
+          if (excess < 0.09 && keepRand > 0.58) continue;
+
+          let tier: PixelTier = 0;
+          const titleColorQuiet = 1 - titleOpen;
+          if (excess > 0.24 + titleColorQuiet * 0.35 && n > 0.56) {
+            tier = 2;
+          } else if (excess > 0.12 + titleColorQuiet * 0.24) {
+            tier = 1;
+          }
+
+          const homeX = Math.round((c * stride + (stride - px) * 0.5) / px) * px;
+          const homeY = Math.round((r * stride + (stride - px) * 0.5) / px) * px;
+
+          // Organic stagger: farther pixels launch first with slight per-pixel variance so the stream feels fluid
+          const distFactor = Math.min(1, Math.hypot(nx - 0.22, ny - 0.5) / 1.1);
+          const delayRand = hash2D(c * 7 + 1, r * 11 + 2);
+          const delay = Math.max(0, Math.min(1, (1 - distFactor) * 0.42 + delayRand * 0.58));
+
+          const arcSign = hash2D(c * 23, r * 29) > 0.5 ? 1 : -1;
+          const arcOffset = arcSign * (18 + hash2D(c * 41, r * 43) * 52);
+
+          nextPixels.push({
+            homeX,
+            homeY,
+            tier,
+            delay,
+            arcOffset,
+            phase: hash2D(c * 53, r * 59) * Math.PI * 2,
+            driftAmp: tier === 0 ? 1.0 : 0.65,
+          });
+        }
+      }
+
+      pixels = nextPixels;
+    };
 
     const updateScrollTarget = () => {
-      const heroSpan = Math.max(1, window.innerHeight * 0.95);
-      scrollTarget = Math.max(0, Math.min(1, window.scrollY / heroSpan));
+      // Complete collection onto the 'i' dot while "Himan" is still prominently in view in the upper half of the screen
+      const collectSpan = Math.max(220, Math.min(340, window.innerHeight * 0.38));
+      scrollTarget = Math.max(0, Math.min(1, window.scrollY / collectSpan));
     };
 
     const resize = () => {
@@ -107,6 +255,7 @@ export function DitherCloudSky() {
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      buildPixelField();
       updateScrollTarget();
       scrollCurrent = scrollTarget;
       draw();
@@ -115,145 +264,97 @@ export function DitherCloudSky() {
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
 
+      const target = getTargetPoint();
+
+      // Charge the 'i' dot vermilion (#FF3D00) smoothly as the pixels arrive and accumulate onto it
+      const dotCharge = reducedMotion ? 0 : smoothstep(0.28, 0.86, scrollCurrent);
+      if (targetDotRef?.current) {
+        targetDotRef.current.style.opacity = dotCharge.toFixed(3);
+      }
+
+      // Once all pixels are fully absorbed into the lit vermilion 'i' dot (or Hero scrolled past), clear canvas cleanly
+      if (!target.visible && scrollCurrent > 0.9) return;
       if (scrollCurrent >= 0.995) return;
 
-      const isMobile = width < 768;
       const isLight = isLightRef.current;
 
-      const px = isMobile ? 4 : 5;
-      const cols = Math.ceil(width / px);
-      const rows = Math.ceil(height / px);
-
-      // Theme-calibrated stepped dither palette (#0C0C0B / #F0EDE5 + #FF3D00)
-      const mistColor = isLight ? 'rgba(91, 90, 87, 0.2)' : 'rgba(237, 237, 232, 0.14)';
-      const bodyColor = isLight ? 'rgba(230, 62, 14, 0.34)' : 'rgba(186, 52, 12, 0.42)';
-      const crestColor = isLight ? 'rgba(255, 61, 0, 0.74)' : 'rgba(255, 61, 0, 0.8)';
+      // Theme-calibrated palette (#0C0C0B / #F0EDE5 + #FF3D00 vermilion)
+      const mistColor = isLight ? 'rgba(91, 90, 87, 0.24)' : 'rgba(237, 237, 232, 0.16)';
+      const bodyColor = isLight ? 'rgba(230, 62, 14, 0.36)' : 'rgba(196, 56, 14, 0.44)';
+      const crestColor = isLight ? 'rgba(255, 61, 0, 0.82)' : 'rgba(255, 61, 0, 0.88)';
 
       const mistRects: number[] = [];
       const bodyRects: number[] = [];
       const crestRects: number[] = [];
 
-      // Two-stage convergence curve:
-      // 0.00 -> 0.68: full-viewport pixel clouds pull inward radially and condense into a tight dithered square
-      // 0.68 -> 0.99: the condensed mosaic square collapses into a single glowing vermilion pixel and vanishes
-      const gather = smoothstep(0.02, 0.68, scrollCurrent);
-      const pinpoint = smoothstep(0.64, 0.97, scrollCurrent);
+      const shimmerTick = Math.floor(ambientTime * 5);
 
-      // Focal target stays comfortably centered in the viewport throughout the scroll collapse
-      const focusX = isMobile ? 0.5 : lerp(0.55, 0.5, gather);
-      const focusY = isMobile ? lerp(0.32, 0.48, gather) : lerp(0.38, 0.48, gather);
+      for (let i = 0; i < pixels.length; i++) {
+        const p = pixels[i];
 
-      const aspect = width / Math.max(1, height);
-      const xScale = isMobile ? 1.0 : Math.min(1.6, aspect * 0.82);
+        // Individual pixel convergence progress [0..1]
+        const startT = p.delay * 0.26;
+        const endT = Math.min(0.98, 0.62 + p.delay * 0.36);
+        const rawT = scrollCurrent <= 0.001 ? 0 : (scrollCurrent - startT) / Math.max(0.08, endT - startT);
+        const t = easeInOutCubic(rawT);
 
-      // Outer contraction radius: full viewport -> tight square (~0.085) -> single pixel (~0.006)
-      const gatherRadius = lerp(1.6, 0.085, gather) * (1 - pinpoint * 0.93);
-      const fadeAll = 1 - smoothstep(0.88, 0.995, scrollCurrent);
+        // Once a pixel has landed inside the lit vermilion 'i' dot, absorb it cleanly so it merges into the dot
+        if (t >= 0.985 && dotCharge > 0.72) continue;
 
-      // Bounding box optimization once clouds begin pulling inward
-      const boundPad = gatherRadius + 0.16;
-      const minC = gather > 0.14 ? Math.max(0, Math.floor((focusX - boundPad / Math.max(0.6, xScale)) * cols)) : 0;
-      const maxC = gather > 0.14 ? Math.min(cols - 1, Math.ceil((focusX + boundPad / Math.max(0.6, xScale)) * cols)) : cols - 1;
-      const minR = gather > 0.14 ? Math.max(0, Math.floor((focusY - boundPad) * rows)) : 0;
-      const maxR = gather > 0.14 ? Math.min(rows - 1, Math.ceil((focusY + boundPad) * rows)) : rows - 1;
+        // Subtle stepped shimmer at rest (keeps static cloud field quietly alive)
+        const shimmerWave = Math.sin(p.phase + shimmerTick * 0.45);
+        if (scrollCurrent < 0.04 && p.tier === 0 && shimmerWave < -0.68) continue;
 
-      const scaleX = isMobile ? 0.044 : 0.03;
-      const scaleY = isMobile ? 0.06 : 0.044;
-      const shimmerStep = Math.floor(drift * 8);
+        // Slight calm drift when resting at y=0, smoothly damped to 0 as flight begins
+        const restWeight = 1 - Math.min(1, t * 2.2);
+        const restDriftX = Math.round(Math.sin(ambientTime * 0.5 + p.phase) * p.driftAmp * restWeight) * px;
+        const startX = p.homeX + restDriftX;
+        const startY = p.homeY;
 
-      for (let r = minR; r <= maxR; r++) {
-        const ny = (r + 0.5) / rows;
-        const bayerRow = BAYER_4X4[r & 3];
+        // Curved inward trajectory toward the live 'i' dot coordinates
+        const dx = target.x - startX;
+        const dy = target.y - startY;
+        const dist = Math.max(1, Math.hypot(dx, dy));
+        const perpX = -dy / dist;
+        const perpY = dx / dist;
+        const arc = Math.sin(t * Math.PI) * p.arcOffset * Math.min(1, dist / 260);
 
-        // Gentle breathing gradient behind navbar links
-        const navBreath = 0.14 + 0.86 * smoothstep(0.04, isMobile ? 0.14 : 0.16, ny);
+        const rawX = lerp(startX, target.x, t) + perpX * arc;
+        const rawY = lerp(startY, target.y, t) + perpY * arc;
 
-        for (let c = minC; c <= maxC; c++) {
-          const nx = (c + 0.5) / cols;
+        // Keep pixel motion crisp on the pixel grid until right at the 'i' dot where it converges smoothly
+        const snap = t > 0.78 ? 1 : px;
+        const drawX = Math.round((rawX - px * 0.5) / snap) * snap;
+        const drawY = Math.round((rawY - px * 0.5) / snap) * snap;
 
-          // Distance to convergence focal point (Chebyshev-Euclidean blend gives a crisp mosaic square as it condenses)
-          const dx = (nx - focusX) * xScale;
-          const dy = ny - focusY;
-          const euclid = Math.hypot(dx, dy);
-          const boxDist = Math.max(Math.abs(dx), Math.abs(dy));
-          const dist = lerp(euclid, boxDist, gather * 0.72);
-
-          // Contraction mask pulls outer sky cleanly inward toward the focal point
-          const gatherMask =
-            gather > 0.005
-              ? 1 - smoothstep(gatherRadius * 0.35, Math.max(0.01, gatherRadius), dist)
-              : 1;
-          if (gatherMask <= 0.01) continue;
-
-          // Continuous radial softening behind the main headline ("Himan Manduja") — zero rectangular seam
-          const titleDx = (nx - (isMobile ? 0.45 : 0.3)) * (isMobile ? 1.15 : 1.1);
-          const titleDy = (ny - (isMobile ? 0.64 : 0.65)) * 1.3;
-          const titleDist = Math.hypot(titleDx, titleDy);
-          // 0 right behind headline letters, smoothly rising to 1 in open sky
-          const titleOpen = smoothstep(0.14, isMobile ? 0.52 : 0.6, titleDist);
-
-          let restMask: number;
-          if (isMobile) {
-            const upperWeight = 1 - smoothstep(0.32, 0.96, ny);
-            const titleAttenuation = lerp(0.36, 1.0, titleOpen);
-            restMask = navBreath * (0.28 + 0.72 * upperWeight) * titleAttenuation;
-          } else {
-            const upperSky = 1 - smoothstep(0.34, 0.99, ny);
-            const rightSweep = 0.5 + 0.5 * smoothstep(0.14, 0.82, nx);
-            const titleAttenuation = lerp(0.36, 1.0, titleOpen);
-            const scrollRailQuiet = 1 - 0.78 * smoothstep(0.89, 0.96, nx) * smoothstep(0.08, 0.44, ny);
-            restMask = navBreath * (0.3 + 0.7 * upperSky) * rightSweep * titleAttenuation * scrollRailQuiet;
-          }
-
-          // As scroll pulls pixels inward, the focal core intensifies smoothly so the convergence point pops cleanly
-          const coreBoost =
-            gather * (1 - smoothstep(0, Math.max(0.012, gatherRadius * 0.88), dist)) * (0.78 + pinpoint * 0.45);
-          const envelope = lerp(restMask, 1.0, gather * 0.88) * gatherMask * fadeAll;
-          if (envelope <= 0.018 && coreBoost <= 0.04) continue;
-
-          // Radial inward advection: stretches sample coordinates outward as gather rises so clouds visually rush inward
-          const pull = 1 + gather * 3.6;
-          const sampleX = (focusX + (nx - focusX) * pull) * cols;
-          const sampleY = (focusY + (ny - focusY) * pull) * rows;
-
-          // Quantize onto 2x2 macro cells at rest, sharpening to 1x1 pixels as it collapses into a single point
-          const quant = gather > 0.45 ? 1 : 2;
-          const qx = Math.floor(sampleX / quant) * quant;
-          const qy = Math.floor(sampleY / quant) * quant;
-
-          const n1 = fbm(qx * scaleX - drift, qy * scaleY + drift * 0.16);
-          const fringe = hash2D(c + shimmerStep, r) * 0.075;
-
-          const rawDensity = (n1 * 1.15 - 0.22 + fringe) * envelope + coreBoost * fadeAll;
-          if (rawDensity <= 0.04) continue;
-
-          const bayer = bayerRow[c & 3];
-          if (rawDensity <= bayer) continue;
-
-          const x = c * px;
-          const y = r * px;
-          const excess = rawDensity - bayer;
-
-          // Continuous color-tier softening over the title (transitions organically from ember -> subtle mist with zero hard edge)
-          const titleColorQuiet = (1 - titleOpen) * (1 - gather);
-          const crestThreshold = 0.33 + titleColorQuiet * 0.5;
-          const bodyThreshold = 0.16 + titleColorQuiet * 0.34;
-
-          if (excess > crestThreshold && (n1 > 0.53 || coreBoost > 0.32)) {
-            crestRects.push(x, y);
-          } else if (excess > bodyThreshold || coreBoost > 0.18) {
-            bodyRects.push(x, y);
-          } else {
-            mistRects.push(x, y);
-          }
+        // As pixels stream closer to the 'i' dot, they ignite into the vermilion #FF3D00 dot color
+        if (p.tier === 2 || t > 0.58) {
+          crestRects.push(drawX, drawY);
+        } else if (p.tier === 1 || t > 0.28) {
+          bodyRects.push(drawX, drawY);
+        } else {
+          mistRects.push(drawX, drawY);
         }
       }
 
-      // Ensure the final converging pinpoint remains a crisp single vermilion pixel right before dissolving
-      if (gather > 0.45 && fadeAll > 0.06) {
-        const fc = Math.round(focusX * cols);
-        const fr = Math.round(focusY * rows);
-        crestRects.push(fc * px, fr * px);
+      // Draw crisp vermilion pixel halo tightly hugging the 'i' dot right during peak accumulation
+      if (scrollCurrent > 0.45 && scrollCurrent < 0.88 && target.visible) {
+        const sparkStrength = Math.sin(smoothstep(0.45, 0.88, scrollCurrent) * Math.PI);
+        const r = Math.max(px, Math.round(target.dotRadius * (1.15 - sparkStrength * 0.55)));
+        const offsets = [
+          [-r, 0],
+          [r, 0],
+          [0, -r],
+          [0, r],
+        ];
+        for (let k = 0; k < offsets.length; k++) {
+          if (sparkStrength > 0.35) {
+            crestRects.push(
+              Math.round(target.x + offsets[k][0] - px * 0.5),
+              Math.round(target.y + offsets[k][1] - px * 0.5)
+            );
+          }
+        }
       }
 
       if (mistRects.length > 0) {
@@ -282,22 +383,22 @@ export function DitherCloudSky() {
       const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
       lastFrameTime = now;
 
-      // Smoothly damp scroll progress so pixel convergence glides fluidly
       const scrollDiff = Math.abs(scrollTarget - scrollCurrent);
       let needsDraw = false;
 
-      if (scrollDiff > 0.0008) {
-        scrollCurrent = lerp(scrollCurrent, scrollTarget, Math.min(1, dt * 10));
+      if (scrollDiff > 0.0006) {
+        scrollCurrent = lerp(scrollCurrent, scrollTarget, Math.min(1, dt * 11));
         needsDraw = true;
       } else if (scrollDiff > 0) {
         scrollCurrent = scrollTarget;
         needsDraw = true;
       }
 
-      if (!document.hidden && scrollCurrent < 0.995 && now - lastAmbientTick >= AMBIENT_INTERVAL_MS) {
-        const ambientDt = Math.min(0.25, (now - lastAmbientTick) / 1000);
-        lastAmbientTick = now;
-        drift += ambientDt * 0.14;
+      // While partially scrolled, keep redrawing if the anchor moves (e.g. momentum scrolling)
+      if (!document.hidden && scrollCurrent < 0.995 && now - lastAmbientDraw >= AMBIENT_INTERVAL_MS) {
+        const ambientDt = Math.min(0.25, (now - lastAmbientDraw) / 1000);
+        lastAmbientDraw = now;
+        ambientTime += ambientDt;
         needsDraw = true;
       }
 
@@ -313,11 +414,11 @@ export function DitherCloudSky() {
       if (reducedMotion && rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
-        scrollCurrent = scrollTarget;
+        scrollCurrent = 0;
         draw();
       } else if (!reducedMotion && !rafId) {
         lastFrameTime = performance.now();
-        lastAmbientTick = lastFrameTime;
+        lastAmbientDraw = lastFrameTime;
         rafId = requestAnimationFrame(tick);
       }
     };
@@ -325,7 +426,9 @@ export function DitherCloudSky() {
     const onScroll = () => {
       updateScrollTarget();
       if (reducedMotion) {
-        scrollCurrent = scrollTarget;
+        draw();
+      } else if (scrollCurrent > 0.001 && scrollCurrent < 0.995) {
+        // Immediate redraw during scroll so the convergence tracks the moving 'i' dot frame-accurately
         draw();
       }
     };
@@ -339,7 +442,7 @@ export function DitherCloudSky() {
 
     if (!reducedMotion) {
       lastFrameTime = performance.now();
-      lastAmbientTick = lastFrameTime;
+      lastAmbientDraw = lastFrameTime;
       rafId = requestAnimationFrame(tick);
     }
 
@@ -350,7 +453,7 @@ export function DitherCloudSky() {
       window.removeEventListener('scroll', onScroll);
       reducedMotionQuery.removeEventListener('change', onReducedMotionChange);
     };
-  }, []);
+  }, [targetAnchorRef, targetDotRef]);
 
   return (
     <canvas

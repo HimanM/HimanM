@@ -1,13 +1,22 @@
 'use client';
 
+import { useRef } from 'react';
 import { motion } from 'motion/react';
 import profileData from '@/data/profile.json';
 import { DitherCloudSky } from '@/components/DitherCloudSky';
 
 export function Hero() {
+  const iAnchorRef = useRef<HTMLSpanElement | null>(null);
+  const iDotRef = useRef<HTMLSpanElement | null>(null);
+
+  const iIndex = profileData.firstName.indexOf('i');
+  const beforeI = iIndex >= 0 ? profileData.firstName.slice(0, iIndex) : profileData.firstName;
+  const iChar = iIndex >= 0 ? profileData.firstName[iIndex] : '';
+  const afterI = iIndex >= 0 ? profileData.firstName.slice(iIndex + 1) : '';
+
   return (
     <section id="hero" className="min-h-[100svh] flex flex-col justify-end pb-[max(40px,calc(40px+env(safe-area-inset-bottom)))] md:pb-[max(56px,calc(56px+env(safe-area-inset-bottom)))] px-6 md:px-11 relative overflow-hidden">
-      <DitherCloudSky />
+      <DitherCloudSky targetAnchorRef={iAnchorRef} targetDotRef={iDotRef} />
 
       <div className="relative z-10">
         <motion.p 
@@ -31,7 +40,24 @@ export function Hero() {
               animate={{ y: 0 }}
               transition={{ duration: 1.05, ease: "easeOut", delay: 0.05 }}
             >
-              {profileData.firstName}
+              {beforeI}
+              {iChar && (
+                <span ref={iAnchorRef} className="relative inline-block">
+                  {iChar}
+                  <span
+                    ref={iDotRef}
+                    aria-hidden="true"
+                    className="pointer-events-none select-none absolute inset-0 text-accent"
+                    style={{
+                      opacity: 0,
+                      clipPath: 'inset(0 0 72% 0)',
+                    }}
+                  >
+                    {iChar}
+                  </span>
+                </span>
+              )}
+              {afterI}
             </motion.span>
           </span>
           <span className="block overflow-hidden relative pb-[0.2em] -mb-[0.2em]">
