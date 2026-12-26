@@ -6,6 +6,9 @@ import { projects } from '@/data/projects';
 import { projectArticles } from '@/content/projects';
 import profileData from '@/data/profile.json';
 import { ArticleContents } from '@/components/ArticleContents';
+import { DitherCornerHint } from '@/components/DitherCornerHint';
+import { DitherFooterHint } from '@/components/DitherFooterHint';
+import { DitherMark } from '@/components/DitherMark';
 
 export const dynamicParams = false;
 export function generateStaticParams() { return projects.map(({ slug }) => ({ slug })); }
@@ -63,15 +66,20 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
 
   return <>
     <Navbar />
-    <main className="project-article min-h-screen px-6 pb-20 pt-28 md:px-11 md:pt-32">
-      <article className="mx-auto max-w-[1120px]">
+    <main className="project-article relative overflow-hidden min-h-screen px-6 pb-24 pt-28 md:px-11 md:pt-32">
+      <DitherCornerHint seed={2} />
+      <DitherFooterHint seed={2} />
+      <article className="relative z-10 mx-auto max-w-[1120px]">
         <nav className="project-breadcrumb" aria-label="Breadcrumb">
           <Link href="/">Home</Link><span aria-hidden="true">/</span>
           <Link href="/projects">Projects</Link><span aria-hidden="true">/</span>
           <span aria-current="page">{project.title}</span>
         </nav>
         <header className="project-article-header">
-          <p className="project-entry-category">{project.label}</p>
+          <p className="project-entry-category inline-flex items-center gap-2">
+            <DitherMark seed={2} />
+            {project.label}
+          </p>
           <h1>{project.title}</h1>
           <p className="project-article-deck">{project.summary}</p>
           <p className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-[12px] leading-relaxed text-muted">

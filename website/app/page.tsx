@@ -40,13 +40,15 @@ export default function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <Preloader />
       <Navbar />
-      <main>
+      <main className="relative">
         <Hero />
-        <Marquee />
-        <Work />
-        <BadgesMarquee />
-        <About />
-        <Contact />
+        <div className="relative z-10">
+          <Marquee />
+          <Work />
+          <BadgesMarquee />
+          <About />
+          <Contact />
+        </div>
       </main>
     </>
   );
