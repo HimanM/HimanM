@@ -48,10 +48,15 @@ function findChromeBinary() {
   );
 }
 
+const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || '').replace(/\/+$/, '');
+
 function startStaticServer(directory) {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+      let urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+      if (basePath && (urlPath === basePath || urlPath.startsWith(`${basePath}/`))) {
+        urlPath = urlPath.slice(basePath.length) || '/';
+      }
       let filePath = path.join(directory, urlPath === '/' ? 'index.html' : urlPath);
 
       if (!filePath.startsWith(directory)) {
@@ -104,7 +109,7 @@ async function main() {
 
   const chrome = findChromeBinary();
   const { server, port } = await startStaticServer(outDir);
-  const url = `http://127.0.0.1:${port}/resume.html`;
+  const url = `http://127.0.0.1:${port}${basePath}/resume.html`;
 
   try {
     await execFileAsync(

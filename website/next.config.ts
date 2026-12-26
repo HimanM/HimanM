@@ -35,9 +35,12 @@ const nextConfig: NextConfig = {
   },
 };
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
 export default function configForPhase(phase: string): NextConfig {
   return {
     ...nextConfig,
+    ...(basePath ? { basePath } : {}),
     // Static export validation rejects unknown dynamic routes during development.
     output: phase === PHASE_DEVELOPMENT_SERVER ? undefined : 'export',
   };

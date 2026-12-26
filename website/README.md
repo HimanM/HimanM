@@ -18,11 +18,13 @@ Personal portfolio and native resume site built with **Next.js 15 (static export
 
 ---
 
-## How the Resume & PDF Work
+## How the Resume, PDF & PR Previews Work
 
-- **On screen (`/resume`):** [`components/ResumeViewer.tsx`](components/ResumeViewer.tsx) renders a native HTML resume styled in the website's `Syne` / `Inter` dark & light theme.
+- **Seamless popup + standalone route:** Clicking **Resume** in the navbar (or **View Resume** in About) opens [`components/ResumeModalProvider.tsx`](components/ResumeModalProvider.tsx) over the current page (bottom-sheet drawer on mobile, centered modal on desktop), while `/resume` remains a full standalone permalink. Both render [`components/ResumeDocument.tsx`](components/ResumeDocument.tsx) from [`data/resume.ts`](data/resume.ts).
 - **Print & Download PDF (`/resume.pdf`):** [`components/ResumePrintSheet.tsx`](components/ResumePrintSheet.tsx) renders the classic **1-page A4 Merriweather** layout from the exact same [`data/resume.ts`](data/resume.ts).
-- **Automatic build in GitHub Actions:** Every push to `main` touching `website/**`, `profile.json`, or `certifications.json` runs `npm run build` followed by `npm run generate-resume-pdf`, which prints `out/resume.html` into `out/resume.pdf` using headless Chrome and fails the build if it ever spills past 1 page.
+- **Automatic GitHub Actions deploys & PR previews:**
+  - Pushing to `main` runs [`.github/workflows/deploy-website.yml`](../.github/workflows/deploy-website.yml) (`build`, `generate-resume-pdf`, `check-seo.mjs`, deploy to GitHub Pages).
+  - Opening or updating a PR runs [`.github/workflows/pr-preview.yml`](../.github/workflows/pr-preview.yml) + [`.github/workflows/deploy-pr-preview.yml`](../.github/workflows/deploy-pr-preview.yml) to publish a live `noindex` preview at `https://www.himanm.com/pr-preview/pr-<number>/` (plus `resume.pdf`), comment the preview URLs on the PR, and clean it up automatically on merge/close.
 
 ---
 

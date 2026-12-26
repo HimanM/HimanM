@@ -1,0 +1,98 @@
+name: PR Preview Build
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    paths:
+      - 'website/**'
+      - 'certifications.json'
+      - 'profile.json'
+      - '.github/workflows/pr-preview.yml'
+      - '.github/workflows/deploy-pr-preview.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "pr-preview-${{ github.event.pull_request.number }}"
+  cancel-in-progress: true
+
+jobs:
+  build-preview:
+    runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    steps:
+      - name: Prepare cleanup metadata on close
+        if: github.event.action == 'closed'
+        run: |
+          mkdir -p /tmp/pr-preview-bundle
+          jq -n \
+            --arg pr "${{ github.event.pull_request.number }}" \
+            --arg action "closed" \
+            --arg sha "${{ github.event.pull_request.head.sha }}" \
+            '{pr: ($pr | tonumber), action: $action, sha: $sha}' \
+            > /tmp/pr-preview-bundle/pr-meta.json
+
+      - name: Checkout PR head
+        if: github.event.action != 'closed'
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        if: github.event.action != 'closed'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'npm'
+          cache-dependency-path: website/package-lock.json
+
+      - name: Install dependencies
+        if: github.event.action != 'closed'
+        working-directory: website
+        run: npm ci
+
+      - name: Lint
+        if: github.event.action != 'closed'
+        working-directory: website
+        run: npm run lint
+
+      - name: Verify production build, PDF, and SEO
+        if: github.event.action != 'closed'
+        working-directory: website
+        run: |
+          npm run build
+          npm run generate-resume-pdf
+          node scripts/check-seo.mjs
+
+      - name: Build subpath PR preview and PDF
+        if: github.event.action != 'closed'
+        working-directory: website
+        env:
+          NEXT_PUBLIC_BASE_PATH: /pr-preview/pr-${{ github.event.pull_request.number }}
+        run: |
+          rm -rf out
+          npm run build
+          npm run generate-resume-pdf
+          mkdir -p /tmp/pr-preview-bundle/site
+          cp -R out/. /tmp/pr-preview-bundle/site/
+          jq -n \
+            --arg pr "${{ github.event.pull_request.number }}" \
+            --arg action "deploy" \
+            --arg sha "${{ github.event.pull_request.head.sha }}" \
+            '{pr: ($pr | tonumber), action: $action, sha: $sha}' \
+            > /tmp/pr-preview-bundle/pr-meta.json
+
+      - name: Upload PR resume PDF artifact
+        if: github.event.action != 'closed'
+        uses: actions/upload-artifact@v4
+        with:
+          name: resume-pdf-pr-${{ github.event.pull_request.number }}
+          path: website/out/resume.pdf
+          retention-days: 7
+
+      - name: Upload PR preview bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-preview-site
+          path: /tmp/pr-preview-bundle
+          retention-days: 7
