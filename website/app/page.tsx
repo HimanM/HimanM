@@ -1,5 +1,6 @@
 import { Preloader } from '@/components/Preloader';
 import { Navbar } from '@/components/Navbar';
+import { AsciiCubesBackground } from '@/components/AsciiCubesBackground';
 import { Hero } from '@/components/Hero';
 import { Marquee } from '@/components/Marquee';
 import { Work } from '@/components/Work';
@@ -39,8 +40,9 @@ export default function Home() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <Preloader />
+      <AsciiCubesBackground />
       <Navbar />
-      <main>
+      <main className="relative z-10">
         <Hero />
         <Marquee />
         <Work />
