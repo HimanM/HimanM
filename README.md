@@ -86,10 +86,10 @@
 ### 👷 Check out what I'm currently working on
 
 - [HimanM/cka-killercoda](https://github.com/HimanM/cka-killercoda) - Prepare for the Certified Kubernetes Administrator (CKA) exam with 403 exercises, 60 mock sets, interactive Killercoda labs, troubleshooting scenarios, worked solutions, YAML examples and a 620-page field guide.
+- [killercoda/scenarios-kubernetes](https://github.com/killercoda/scenarios-kubernetes) - 
 - [HimanM/DropForge](https://github.com/HimanM/DropForge) - An app that allows you to AFK mine timed Twitch drops, with automatic drop claiming and channel switching.
 - [HimanM/StudyDock](https://github.com/HimanM/StudyDock) - StudyDock: private Udemy question notes, focused review, and browser or desktop study exports.
 - [HimanM/IPFamilySwitcher](https://github.com/HimanM/IPFamilySwitcher) - Per-application IPv4 and IPv6 control for Windows. Persistent executable-scoped firewall rules, built with .NET 10 and WPF.
-- [HimanM/Fuck-Udemy-Exam-UI](https://github.com/HimanM/Fuck-Udemy-Exam-UI) - A Tampermonkey userscript that fixes Udemy&#39;s absolutely fucking annoying practice exam interface.
 ### 🌱 My latest projects
 
 - [HimanM/cka-killercoda](https://github.com/HimanM/cka-killercoda) - Prepare for the Certified Kubernetes Administrator (CKA) exam with 403 exercises, 60 mock sets, interactive Killercoda labs, troubleshooting scenarios, worked solutions, YAML examples and a 620-page field guide.
@@ -99,15 +99,12 @@
 - [HimanM/BrokenOps](https://github.com/HimanM/BrokenOps) - An interactive, open-source DevOps and Sysadmin training platform that spins up intentionally broken VMs for hands-on troubleshooting practice. Features in-browser terminal, automated verification, and gamified progress tracking.
 ### 🔨 My recent Pull Requests
 
-- [Remove stale k3s playground entry from structure.json](https://github.com/killercoda/scenarios-kubernetes/pull/11) on [killercoda/scenarios-kubernetes](https://github.com/killercoda/scenarios-kubernetes)
-- [Require Twitch confirmation for free badge completion](https://github.com/HimanM/DropForge/pull/29) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
-- [Keep predictions page available when miner stops](https://github.com/HimanM/DropForge/pull/28) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
-- [Respect priority list for external Open Rewards](https://github.com/HimanM/DropForge/pull/27) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
-- [Support Open Reward campaigns and organize packaging files](https://github.com/HimanM/DropForge/pull/26) on [HimanM/DropForge](https://github.com/HimanM/DropForge)
+- [Add eight standalone CKA scenarios (P24, T44, G10, D27, T45, N35, N36, N37)](https://github.com/HimanM/cka-killercoda/pull/2) on [HimanM/cka-killercoda](https://github.com/HimanM/cka-killercoda)
+- [Enhance Killercoda scripts, CKA-exam wording/copy UX, and add 28 scenarios](https://github.com/HimanM/cka-killercoda/pull/1) on [HimanM/cka-killercoda](https://github.com/HimanM/cka-killercoda)
 ### ⭐ Recent Stars
 
+- [markdjones82/CKA-PREP-2025-v2](https://github.com/markdjones82/CKA-PREP-2025-v2) - 
 - [chatrlabs/Qwen-Image-2.1-Uncensored-Omni](https://github.com/chatrlabs/Qwen-Image-2.1-Uncensored-Omni) - 
 - [devopswithkosa/kubeacademy](https://github.com/devopswithkosa/kubeacademy) - KubeAcademy — real-cluster Kubernetes practice: timed CKA-style mock exams, troubleshooting tickets and guided best-practice labs. Pure bash, runs on Killercoda.
 - [xooooooooox/cka-exercises](https://github.com/xooooooooox/cka-exercises) - Interactive CKA exam prep — browse, quiz, and docs across 271 exercises spanning the v1.35 curriculum, with LLM auto-grading, PWA install, and cross-device Gist sync.
 - [CameronMetcalfe22/CKA-PREP](https://github.com/CameronMetcalfe22/CKA-PREP) - CKA Questions, lab setups for killacoda and solutions
-- [techiescamp/cka-certification-guide](https://github.com/techiescamp/cka-certification-guide) - This comprehensive CKA learning path repo equips aspiring Kubernetes administrators with all the knowledge and resources to ace the CKA exam on the first try.  Includes in-depth explanations, hands-on labs, and valuable study materials.  Pass the CKA and unlock your Kubernetes potential today!
