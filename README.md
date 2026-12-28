@@ -99,6 +99,7 @@
 - [HimanM/BrokenOps](https://github.com/HimanM/BrokenOps) - An interactive, open-source DevOps and Sysadmin training platform that spins up intentionally broken VMs for hands-on troubleshooting practice. Features in-browser terminal, automated verification, and gamified progress tracking.
 ### 🔨 My recent Pull Requests
 
+- [Add 17 CKA scenarios, 4 live sets, and 6 complete mock exam collections](https://github.com/HimanM/cka-killercoda/pull/3) on [HimanM/cka-killercoda](https://github.com/HimanM/cka-killercoda)
 - [Add eight standalone CKA scenarios (P24, T44, G10, D27, T45, N35, N36, N37)](https://github.com/HimanM/cka-killercoda/pull/2) on [HimanM/cka-killercoda](https://github.com/HimanM/cka-killercoda)
 - [Enhance Killercoda scripts, CKA-exam wording/copy UX, and add 28 scenarios](https://github.com/HimanM/cka-killercoda/pull/1) on [HimanM/cka-killercoda](https://github.com/HimanM/cka-killercoda)
 ### ⭐ Recent Stars
