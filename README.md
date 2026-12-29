@@ -85,23 +85,20 @@
 
 ### 👷 Check out what I'm currently working on
 
-- [HimanM/cka-killercoda](https://github.com/HimanM/cka-killercoda) - Prepare for the Certified Kubernetes Administrator (CKA) exam with 403 exercises, 60 mock sets, interactive Killercoda labs, troubleshooting scenarios, worked solutions, YAML examples and a 620-page field guide.
 - [killercoda/scenarios-kubernetes](https://github.com/killercoda/scenarios-kubernetes) - 
 - [HimanM/DropForge](https://github.com/HimanM/DropForge) - An app that allows you to AFK mine timed Twitch drops, with automatic drop claiming and channel switching.
 - [HimanM/StudyDock](https://github.com/HimanM/StudyDock) - StudyDock: private Udemy question notes, focused review, and browser or desktop study exports.
 - [HimanM/IPFamilySwitcher](https://github.com/HimanM/IPFamilySwitcher) - Per-application IPv4 and IPv6 control for Windows. Persistent executable-scoped firewall rules, built with .NET 10 and WPF.
+- [HimanM/Fuck-Udemy-Exam-UI](https://github.com/HimanM/Fuck-Udemy-Exam-UI) - A Tampermonkey userscript that fixes Udemy&#39;s absolutely fucking annoying practice exam interface.
 ### 🌱 My latest projects
 
-- [HimanM/cka-killercoda](https://github.com/HimanM/cka-killercoda) - Prepare for the Certified Kubernetes Administrator (CKA) exam with 403 exercises, 60 mock sets, interactive Killercoda labs, troubleshooting scenarios, worked solutions, YAML examples and a 620-page field guide.
 - [HimanM/StudyDock](https://github.com/HimanM/StudyDock) - StudyDock: private Udemy question notes, focused review, and browser or desktop study exports.
 - [HimanM/IPFamilySwitcher](https://github.com/HimanM/IPFamilySwitcher) - Per-application IPv4 and IPv6 control for Windows. Persistent executable-scoped firewall rules, built with .NET 10 and WPF.
 - [HimanM/MCP-Agent](https://github.com/HimanM/MCP-Agent) - Multilingual MCP-powered shopping assistant for Kapruka with chat, cart, checkout, order tracking, and voice support.
 - [HimanM/BrokenOps](https://github.com/HimanM/BrokenOps) - An interactive, open-source DevOps and Sysadmin training platform that spins up intentionally broken VMs for hands-on troubleshooting practice. Features in-browser terminal, automated verification, and gamified progress tracking.
+- [HimanM/DropForge](https://github.com/HimanM/DropForge) - An app that allows you to AFK mine timed Twitch drops, with automatic drop claiming and channel switching.
 ### 🔨 My recent Pull Requests
 
-- [Add 17 CKA scenarios, 4 live sets, and 6 complete mock exam collections](https://github.com/HimanM/cka-killercoda/pull/3) on [HimanM/cka-killercoda](https://github.com/HimanM/cka-killercoda)
-- [Add eight standalone CKA scenarios (P24, T44, G10, D27, T45, N35, N36, N37)](https://github.com/HimanM/cka-killercoda/pull/2) on [HimanM/cka-killercoda](https://github.com/HimanM/cka-killercoda)
-- [Enhance Killercoda scripts, CKA-exam wording/copy UX, and add 28 scenarios](https://github.com/HimanM/cka-killercoda/pull/1) on [HimanM/cka-killercoda](https://github.com/HimanM/cka-killercoda)
 ### ⭐ Recent Stars
 
 - [markdjones82/CKA-PREP-2025-v2](https://github.com/markdjones82/CKA-PREP-2025-v2) - 
